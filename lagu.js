@@ -1,0 +1,405 @@
+"use strict";
+/* Songs for the quartet: regional songs of Indonesia and well-known songs from elsewhere.
+   Only tunes that are traditional, very old, or written for this page. Loaded before the main script. */
+const VOWELS = "uoaei";
+// "G4*1.5" is a note with its length in beats, "r" a rest. Voices run bass, tenor, alto, soprano.
+const bars = (...b) => b.join(" ");
+const rep = (s, n) => Array(n).fill(s).join(" ");
+// Off-beat chords (krontjong feel), waltz chords on beats 2 and 3, and waltz bass on beat 1
+const off = s => s.split(" ").map(n => `r*.5 ${n}*.5`).join(" ");
+const pah = s => s.split(" ").map(n => { const [x, y = x] = n.split("/"); return `r ${x} ${y}`; }).join(" ");
+const oom = s => s.split(" ").map(n => `${n} r*2`).join(" ");
+// Not angka to notes: "5*.5" with do at a given note; ' marks the octave above, , the octave below
+const DEG = { 1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11 }, NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
+const angka = (s, tonic) => s.trim().split(/\s+/).map(t => { const [n, d] = t.split("*"); if (n === "r") return t; const m = tonic + DEG[n[0]] + (n[1] === "'" ? 12 : n[1] === "," ? -12 : 0); return NAMES[m % 12] + (Math.floor(m / 12) - 1) + (d ? "*" + d : ""); }).join(" ");
+
+/* ---------- Arranger ----------
+   Turns a tune in not angka plus one chord list into four voices.
+   Tune: do = 1; ' octave up, , octave down, # sharp; "." holds, "0" rests; [a b] share one beat, (a b) share half of that.
+   Chords are written as if do = C, one bar between bars, split evenly inside a bar; "-" vamps on the home chord. */
+const ROOT = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const QUAL = { "": [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], 5: [0, 7] };
+function tune(text, beats) {
+  const ev = []; let at = 0, bad = "";
+  const put = (tok, dur) => {
+    if (tok === "." && ev.length) ev[ev.length - 1].dur += dur;
+    else if (tok !== "0") { const m = /^([1-7])([',]?)(#?)$/.exec(tok); if (m) ev.push({ at, dur, deg: DEG[m[1]] + (m[2] === "'" ? 12 : m[2] ? -12 : 0) + (m[3] ? 1 : 0) }); else bad += " ?" + tok; }
+    at += dur;
+  };
+  text.split("|").forEach((bar, n) => {
+    const t0 = at;
+    bar.match(/\[[^\]]*\]|\S+/g).forEach(t => {
+      if (t[0] !== "[") return put(t, 1);
+      const it = t.slice(1, -1).match(/\([^)]*\)|\S+/g);
+      it.forEach(u => u[0] === "(" ? u.slice(1, -1).trim().split(/\s+/).forEach((w, _, a) => put(w, 1 / it.length / a.length)) : put(u, 1 / it.length));
+    });
+    if (Math.abs(at - t0 - beats) > 1e-6) bad += ` bar${n}=${at - t0}`;
+  });
+  return { ev, len: at, bad };
+}
+function arrange({ name, by, bpm, to, beats = 4, mel, ch, vow, styles = ["oom"], sing = ["u", "a", "a"], tuned }) {
+  const T = tuned || tune(mel, beats), home = ch.trim().split(/[|\s]+/).pop(), out = [[], [], [], []], segs = []; let bad = T.bad;
+  ch.split("|").forEach((bar, n) => { const c = bar.trim().split(/\s+/); c.forEach((x, k) => segs.push({ at: n * beats + k * beats / c.length, dur: beats / c.length, name: x === "-" ? home : x })); });
+  if (segs.length && Math.abs(segs[segs.length - 1].at + segs[segs.length - 1].dur - T.len) > 1e-6) bad += ` chords=${(segs[segs.length - 1].at + segs[segs.length - 1].dur) / beats} bars=${T.len / beats}`;
+  segs.forEach(s => {
+    const m = /^([A-G])(#?)(m7|m|7|5)?$/.exec(s.name), root = (ROOT[m[1]] + (m[2] ? 1 : 0) + to) % 12;
+    s.root = root; s.third = QUAL[m[3] || ""][1]; s.pcs = QUAL[m[3] || ""].map(x => (x + root) % 12);
+    const over = T.ev.filter(e => e.at < s.at + s.dur && e.at + e.dur > s.at).map(e => e.deg + to); s.roof = over.length ? Math.min(...over) : 70;
+  });
+  const total = T.len * styles.length, lastNote = T.ev[T.ev.length - 1], endBar = Math.floor(lastNote.at / beats) * beats;
+  let pb = 48, pt = 57, pa = 64;
+  styles.forEach((style, r) => {
+    const base = r * T.len, closing = r === styles.length - 1;
+    T.ev.forEach((e, n) => out[3].push({ at: base + e.at, dur: closing && n === T.ev.length - 1 ? T.len - e.at : e.dur, midi: e.deg + to }));
+    segs.forEach(s => {
+      const at = base + s.at, put = (v, o, d, m) => out[v].push({ at: at + o, dur: d, midi: m });
+      let best = null;
+      for (let t = 50; t <= 65; t++) if (s.pcs.includes(t % 12)) for (let a = Math.max(t + 1, 55); a <= 74; a++) if (s.pcs.includes(a % 12)) {
+        const has = [t % 12, a % 12, s.root], c = Math.abs(t - pt) + Math.abs(a - pa) + .35 * Math.abs(t - 57) + .35 * Math.abs(a - 64) + (has.includes(s.pcs[1]) ? 0 : 5) + (s.pcs[3] === undefined || has.includes(s.pcs[3]) ? 0 : 1.5) + (a >= s.roof ? 14 + a - s.roof : 0) + (a - t > 12 ? 4 : 0) + (t % 12 === a % 12 ? 4 : 0);
+        if (!best || c < best.c) best = { c, t, a };
+      }
+      pt = best.t; pa = best.a;
+      let lo = null; for (let b = 40; b <= 55; b++) if (b % 12 === s.root && (lo === null || Math.abs(b - pb) + .5 * Math.abs(b - 47) < Math.abs(lo - pb) + .5 * Math.abs(lo - 47))) lo = b; pb = lo;
+      const five = lo + 7 > 55 ? lo - 5 : lo - 5 >= 41 && lo > 48 ? lo - 5 : lo + 7, mode = closing && s.at >= endBar ? "hold" : style;
+      if (mode === "hold") { put(0, 0, s.dur, lo); put(1, 0, s.dur, pt); put(2, 0, s.dur, pa); return; }
+      if (mode === "arp") {
+        const tones = []; for (let m = 48; m <= 69; m++) if (s.pcs.includes(m % 12) && m < pa) tones.push(m);
+        const run = tones.slice(-3); put(0, 0, s.dur, lo); put(2, 0, s.dur, pa);
+        for (let k = 0; k < s.dur * 2; k++) put(1, k / 2, .5, run[[0, 1, 2, 1][k % 4] % run.length]); return;
+      }
+      for (let k = 0; k < s.dur; k++) {
+        const pos = (s.at + k) % beats, down = beats === 3 ? pos === 0 : pos % 2 === 0;
+        if (mode === "drum") { put(0, k, down ? 1 : .5, down && k ? five : lo); put(1, k + .5, .5, pt); if (!down) put(2, k, .5, pa); else put(2, k + .5, .5, pa); continue; }
+        if (down || k === 0) put(0, k, 1, k === 0 ? lo : five);
+        if (mode === "kron") { put(1, k + .5, .5, pt); put(2, k + .5, .5, pa); }
+        else if (!down) { put(1, k, 1, pt); put(2, k, 1, pa); }
+      }
+    });
+  });
+  const line = ev => { let at = 0; const o = []; ev.filter(e => e.dur > 0).forEach(e => { if (e.at - at > 1e-6) o.push("r*" + (e.at - at)); o.push(`${NAMES[e.midi % 12]}${Math.floor(e.midi / 12) - 1}*${e.dur}`); at = e.at + e.dur; }); if (total - at > 1e-6) o.push("r*" + (total - at)); return o.join(" "); };
+  return { name, by, bpm, meter: [beats, 0], home: to, key: to % 12, crisp: styles.includes("hold") || styles.includes("arp") ? [0, 0, 0, 0] : [1, 1, 1, 0], vow: [...sing, vow], parts: out.map(line), bad, notes: T.ev.length };
+}
+
+const INDONESIA = [
+  { name: "Rasa Sayange", by: "Lagu rakyat Maluku", bpm: 98, key: 5, crisp: [1, 1, 1, 0], parts: (() => {
+    const R = { s: "5 5 1' 7*.5 6*.5 5*.5 5*.5 3*.5 4*.5 5 1'*.5 7*.5 6*.5 6*.5 5*.5 4*.5 3*.5 4*.5 3*.5 1*.5 2*.5 2*.5 1*.5 7,*.5", a: "A4*2 A4*2 F4*2 A4*2 F4*2 F4 C4 E4 C4", t: "C4*2 C4*2 A3*2 C4*2 Bb3*2 A3 A3 Bb3 Bb3", b: "F3 C3 F3 C3 F3 C3 F3 A2 Bb2 D3 F3 C3 C3 C3" };
+    const V = { s: "3*.5 5*.25 5*.25 5*.5 5*.5 6*.5 5*.5 5*.5 5*.5 4*.5 3*.25 1*.25 3*.5 1*.5 2*.5 3*.5 1*.5 1*.5 1*.5 4*.25 4*.25 4*.5 5*.5 4*.5 3*.5 1*.5 7,*.5 1*.5 2*.25 2*.25 2*.5 1*.5 7,*.5 1*.5", a: off("F4 F4 F4 F4 F4 C4 F4 C4 D4 D4 F4 C4 E4 C4 C4"), t: off("C4 C4 C4 C4 C4 A3 C4 A3 Bb3 Bb3 C4 Bb3 Bb3 Bb3 A3"), b: "F3 C3 F3 C3 F3 C3 C3 F3 Bb2 D3 F3 C3 C3 G2 C3" };
+    const s = x => angka(x, 65), up = s("3*.5 4*.5");
+    return [bars("r", R.b, "F3 C3", V.b, "F3", R.b, "F3*2"), bars("C4", R.t, "A3 r*.5 A3*.5", V.t, "C4", R.t, "A3*2"), bars("F4", R.a, "C4 r*.5 C4*.5", V.a, "F4", R.a, "C4*2"),
+      bars(up, s(R.s), s("1 1*.5 1*.5"), s(V.s), up, s(R.s), "F4*2")];
+  })(), vow: ["u", "u", "o", (r => r + "auaauuiaaoeiaeuaaiauaauuuaaoeiaeeuai" + r)("aaaaeaaaaaaeeeiaoaauaaaaaae")] },
+  { name: "Lir-Ilir", by: "Tembang dolanan Jawa", bpm: 84, key: 2, vow: ["u", "o", "u", "ii" + "iiii" + "iiau" + "euui" + "iai" + "oooo" + "oaeu" + "eaea" + "aaa" + "ooaa" + "ooee" + "oiiu" + "iuu" + "uuee" + "oaoa" + "uooi" + "oooi" + "ooooi" + "oouii" + "eaii" + "iooo" + "ouao" + "oaoe" + "oeoo" + "euua" + "aeua" + "euue" + "aaaa" + "eo" + "ua" + "ooo" + "uuu" + "aa" + "iiiii" + "o"], parts: (() => {
+    const e = s => s.split(" ").map(n => n + "*.5").join(" "); // a run of eighth notes
+    const D = "D3 A2", Fs = "F#3 D3", Bm = "B2 F#3", A = "A2 E3";
+    const line = bars(e("2' 3' 1' 1' 2' 3' 1' 1' 5 5 1' 1'"), "6", e("5 5 5 5 1' 1' 6 6 3 6"));
+    return [
+      bars("r", D, D, Fs, Bm, A, Bm, A, D, D, D, Fs, Bm, A, Bm, A, D, D, D, Fs, Bm, A, Bm, A, D, A, D, A, "D3 D3 D3*2 B2*2 G2*2 A2*2 A2*2 D3*2"),
+      bars("r", rep("D4*2 D4*2 A3*2 D4*2 A3*2 D4*2 A3*2 F#3 D4", 2), "D4*2 D4*2 A3*2 D4*2 A3*2 D4*2 A3*2 F#3*2 A3*2 F#3*2 A3*2 F#3*2 A3*2 D4*2 D4*2 A3*2 E3*2 F#3*2"),
+      bars("r", rep("A4*2 A4*2 F#4*2 F#4*2 E4*2 F#4*2 E4*2 A3 A4", 2), "A4*2 A4*2 F#4*2 F#4*2 E4*2 F#4*2 E4*2 A3*2 D4*2 A3*2 D4*2 A3*2 F#4*2 F#4*2 F#4*2 D4*2 A3*2 A3*2"),
+      angka(bars(e("1' 1'"), line, e("5 5 2 3"), "1", e("1' 1'"), line, e("5 3 2 3"), "1 1'*.25 1'*.25 1'*.5 2'*.5 3'*.5 1'*.25 1'*.25 1'*.5 2'*.5 3'*.5 1'*.25 1'*.25 1'*.5", e("5 5 1' 1'"), "6 5*.25 5*.25 5*.5", e("5 5 1' 1' 6 6 3 6 5 3 2 3"), e("1 1 2 3 5 3 2 3 1 1 2 3 5 3 2 3"), "1 1 1' 5 6 5*.5 6*.5 1' 3*.5 6*.5 5*1.5 3*.5 2*.5 1*.5 2*.5 3*.25 2*.25 1*2"), 62)];
+  })() },
+  { name: "Cublak-Cublak Suweng", by: "Tembang dolanan Jawa", bpm: 144, key: 7, crisp: [1, 1, 1, 0], vow: ["u", "ou", "oao", "u" + "auaueueeieeeaueuuueaeoeaeeaauueiaeiioeeooiioeeoo" + "u" + "auaueueeieeeaueuuueaeoeaeeaauueiaeiioeeooiioeeoo"], parts: (() => {
+    const form = "G G D G D G E G E G D G D".split(" "); // harmony per bar, kept inside the five-note scale
+    const lay = o => form.map(c => o[c]).join(" ");
+    const b = lay({ G: "G2 r D3 r", D: "D3 r A2 r", E: "E3 r D3 r" });
+    const t = lay({ G: rep("r*.5 B3*.5 G3*.5 B3*.5", 2), D: rep("r*.5 A3*.5 E3*.5 A3*.5", 2), E: "r*.5 B3*.5 G3*.5 B3*.5 r*.5 A3*.5 E3*.5 A3*.5" });
+    const A = { G: "D4*1.5 D4*.5 B3 D4", D: "D4*1.5 D4*.5 A3 D4", E: "B3*1.5 B3*.5 A3 D4" };
+    const tune = "5 5 2 3 1 r 2 3 2 5 3 2 1 r 2 3 2 5 3 2 1 r 1 5, 6, 1 2 3 1 1 1 5, 6, 1 2 3 1 5*2 5 3 2 1 2 3 5*2 5 3 2 1 2 3*3";
+    return [bars("G2 r D3 r", b, "G2 r D3 r", b, "G2*4"), bars("r*4", t, "r*.5 B3*.5 G3*.5 B3*.5 B3 r", t, "B3*4"),
+      bars("r*4 r*36", form.slice(9).map(c => A[c]).join(" "), "D4*3 r", lay(A), "D4*4"), angka(bars("r*3 3", tune, "3", tune.replace(/3\*3$/, "3*4")), 67)];
+  })() },
+  { name: "Rimba Senja", by: "Gubahan baru", bpm: 108, key: 0, crisp: [1, 1, 1, 1], vow: ["u", "oou", "aao", "aoaeia"], parts: (() => {
+    const b = "C3 r*.5 C3*.5 G2 A2 C3 r*.5 C3*.5 D3 G2", t = "r*.5 G3*.5 A3*.5 G3*.5 r*.5 E3*.5 G3 r*.5 G3*.5 A3*.5 C4*.5 r*.5 A3*.5 G3", a = "E4*.5 D4*.5 r*.5 E4*.5 r*.5 D4*.5 C4 E4*.5 D4*.5 r*.5 E4*.5 G4*.5 E4*.5 D4";
+    const s = "G4*1.5 A4*.5 C5*2 D5 C5*.5 A4*.5 G4*2 E4*1.5 G4*.5 A4*2 G4*3 r C5*1.5 D5*.5 E5*2 D5 C5*.5 A4*.5 C5*2 A4 G4*.5 E4*.5 D4 E4 G4*3 A4";
+    return [rep(b, 7) + " C3*4", "r*8 " + rep(t, 6) + " G3*4", "r*16 " + rep(a, 5) + " E4*4", "r*24 " + s + " C5*4"];
+  })() },
+  arrange({ name: "Anak Kambing Saya", by: "Lagu rakyat Nusa Tenggara Timur", bpm: 112, to: 67, styles: ["oom", "kron"], vow: "aaiaaaaaiaaaaaiuaaaioou",
+    mel: "[1 1][1 1] 1 [. 7,]|[6, 1][7, 6,] 5, [. 5,]|[2 2][2 2] 2 [1 2]|[3 4][3 2] 1 .|[1 1][1 1] 1 [. 7,]|[6, 1][7, 6,] 5, [. 5,]|[2 2][2 2] 2 [1 2]|[3 4][3 2] 1 .|[4 4][4 4][4 6] 6|[3 3][3 3][3 5] 5|[2 2][2 2] 2 [1 2]|[3 4][3 2] 1 .|[4 4][4 4][4 6] 6|[3 3][3 3][3 5] 5|[2 2][2 2] 2 [1 2]|[3 4][3 2] 1 .",
+    ch: "C|F C|Dm|G7 C|C|F C|Dm|G7 C|F|C|G|C|F|C|Dm|G7 C" }),
+  arrange({ name: "Ayo Mama", by: "Lagu rakyat Maluku", bpm: 104, to: 65, styles: ["oom", "kron"], vow: "aaiaeuauieaiaaiiiai" + "ioiaiiauiaaeaaaieai" + "aoaaaaaaaaea" + "iauauaeaaaea" + "aoaaaaaaaaea" + "aoauauaiaa",
+    mel: "0 0 0 [3 5]|[1' 1'] . [. 7][6 7]|[1' 5] . [. 3][5 1']|[7 4] . [. 2][4 6]|[5 3] . 0 [3 5]|[1' 1'] . [. 1'][7 1']|[2' 6] . [. 1'][7 6]|[5 6][5 4] 3 2|1 . 0 [5 4]|[3 3][. (3 3)][3 3][2 3]|[5 4] . 0 [6 5]|[4 4][. (4 4)][4 4][3 4]|[6 5] . 0 [5 4]|[3 3][. (1' 1')][1' 1'][7 1']|[2' 6] . [0 1'][7 6]|[5 6][5 4] 3 2|1 . . 0",
+    ch: "-|C|C|G7|C|C|F|G|C|C|G7|G7|C|C7|F|G|C" }),
+  arrange({ name: "Burung Kakatua", by: "Lagu rakyat Maluku", bpm: 160, beats: 3, to: 65, styles: ["oom"], vow: "uuaaua" + "iaieea" + "eeuaua" + "iiaiaua" + "eueueuaaa".repeat(3) + "uuaaua",
+    mel: "0 0 5|5 . 3|1' . 3|2 . .|. 0 3|4 . 6|5 . 4|3 . .|. 0 5|5 . 3|1' . 3|2 . .|. 0 [7 6]|5 . 4|3 . 2|1 . .|. 0 5|3 . 5|3 . 5|6 6 6|6 . 4|2 . 4|2 . 4|5 5 5|5 0 5|3 . 5|3 . 5|6 6 6|2' . 1'|7 . 5|6 . 7|1' . .|. . 0",
+    ch: "-|C|C|G|G|F|G|C|G|C|C|G|G|G7|G7|C|G|C|C|F|F|G7|G7|C|C|C|C|F|D|G|G|C|C" }),
+  arrange({ name: "Cik Cik Periuk", by: "Lagu rakyat Kalimantan Barat", bpm: 92, beats: 2, to: 67, styles: ["oom", "kron"], vow: "iieioiaaauiaiaeaaeeioaaeiiuaeo",
+    mel: "[5 5][3 5]|[3 (3 1)][1 1]|[2 4][3 2]|1 [5, 5,]|[1 1][1 2]|[3 3][2 5]|[3 3][2 2]|1 0|[5 5][3 5]|[3 (3 1)][1 1]|[2 4][3 2]|1 [5, 5,]|[1 1][1 2]|[3 3][2 5]|[3 3][2 2]|[1 0][5, 5,]|[1 (1 1)][1 2]|[3 3][2 5]|[3 3][2 2]|[1 0] 5,|[(5, 1) 1][1 2]|3 [2 5]|[3 3][2 2]|1 0",
+    ch: "C|C|G|C|C|C|G|C|C|C|G|C|C|C|G|C|C|C|G|C|C|C|G|C" }),
+  arrange({ name: "Cing Cangkeling", by: "Lagu anak Jawa Barat", bpm: 100, beats: 2, to: 65, styles: ["oom", "arp"], vow: "iaeiauieieeoaooaaaaueei",
+    mel: "5 [6 1']|[1' 1'][2' 1']|[5 5][6 1']|1' .|[5 5][6 3]|[3 3][2 3]|[5 5][3 2]|1 .|5 [6 1']|[1' 1'][2' 1']|5 [6 1']|1' .|5 [6 3]|[3 3][2 3]|5 [3 2]|1 .",
+    ch: "C|C|G|C|C|C|G|C|C|C|G|C|C|C|G|C" }),
+  arrange({ name: "Hela Rotane", by: "Lagu rakyat Maluku", bpm: 126, beats: 2, to: 67, styles: ["oom", "kron"], vow: "eaeaoaeoaeiaaaaaeeui" + "oaoauauuuauuuauauaaue".repeat(2),
+    mel: "1 1|[5, 5,][6, 7,]|1 [3 1]|5, [6, 7,]|1 1|[5 5][6 5]|3 .|1 .|6 6|[6 6][6 6]|[5 5][4# 5]|[6 5][3 1]|2 2|[5, 5,][6, 7,]|1 3|5 .|6 6|[6 6][6 6]|[5 5][4# 5]|[6 5][3 1]|2 2|[5, 5,][6, 7,]|1 3|5 .",
+    ch: "C|G|C|G|C|G|C|C7|F|F|C|C|G|G|C|C7|F|F|C|C|G|G|C|C" }),
+  arrange({ name: "Janger", by: "Lagu rakyat Bali", bpm: 120, to: 62, styles: ["arp", "kron"], vow: "aeaiiiaauiaiiaeiiaeeaaaauaiiaauaaaiuaaiuuiiaiiauiaaiiiiuaaeaea",
+    mel: "0 3 5 6|1' [1' 2'] 1' 6|5 3 5 6|1' . . 0|0 3' 2' 1'|6 1' 6 5|3' 2' 1' 6|5 . . 0|0 1' 6 5|3 5 3 2|1 1' 6 5|3 . . 0|0 1 2 3|5 [6 6] 5 3|2 5 3 2|1 . . 0|0 3 1 2|3 5 3 1'|6 3 6 5|3 . . 0",
+    ch: "C|F|C|C|Am|F|C Dm7|G|Am|Em|F G|C|Am|Em|Dm G|C|Am|C|Am|C" }),
+  arrange({ name: "Ma Rencong-Rencong", by: "Lagu rakyat Sulawesi Selatan", bpm: 116, to: 65, styles: ["oom", "kron"], vow: "aeoeoauiaieaoeaiaeoa",
+    mel: "0 0 0 [3 3]|5 5 3 5|6 . 5 .|5 [. 6] 1' 6|5 [3 5][6 5][1' 6]|5 . 0 [3 3]|5 5 3 5|6 . 5 [. 4]|3 . 2 .|[3 4][3 2][3 4][3 2]|1 [. 0] 6, 1|2 [2 3] 1 3|2 . 6, 1|2 [. 3] 1 3|2 [. 0] 6, 1|2 [2 3] 1 3|2 . 6, 1|[2 2][2 3] 1 3|2 . . .",
+    ch: "C|C|F C|C F|C|C|C|F C|C G|C|C Am|G C|G Am|G C|G Am|G C|G Am|G C|G" }),
+  arrange({ name: "Meyong-Meyong", by: "Lagu anak Bali", bpm: 92, to: 67, styles: ["arp", "kron"], vow: "eoeoaieiueeoeoaieiueiueeeeuioooeeeaeuui",
+    mel: "0 0 [0 5][7 5]|7 [. 7][1' 7][5 4]|5 . [0 5][7 5]|7 [. 7][1' 7][5 4]|5 [0 5][7 5][4 3]|4 [. 4][5 7][1' 5]|7 1' 7 5|4 3 5 4|3 . . 0",
+    ch: "C|Em|G|Em|G|F|Em|F G7|Em" }),
+  arrange({ name: "Nina Bobo", by: "Lagu pengantar tidur", bpm: 92, to: 67, styles: ["arp"], sing: ["u", "u", "o"], vow: "iaooooiiaooaaiaoooiiiau".repeat(2) + "ooaooaaiuaaaaiaoooiiiau",
+    mel: "3 . 3 2|1 . 2 3|4 5 4 3|2 . . 0|5, 5, 7, 1|2 4 3 2|1 . 3 2|1 . . 0|3 . 3 2|1 . 2 3|4 5 4 3|2 . . 0|5, 5, 7, 1|2 4 3 2|1 . 3 2|1 . . 0|5 5 5 5|5 . 6 7|1' . 7 6|5 . . 0|6 6 6 6|5 1' 5 4|3 . 3 2|1 . . 0",
+    ch: "C|C|Dm|Dm|G|G|C|C|C|C|Dm|Dm|G|G|C|C|C|C|F|C|F|C|G|C" }),
+  arrange({ name: "O Ina Ni Keke", by: "Lagu rakyat Sulawesi Utara", bpm: 104, to: 64, styles: ["oom"], vow: "oiaieeaeiaoaeaieaueeoaeo".repeat(2) + "eaeeaeeaeooaioiaaoaeaiea".repeat(2),
+    mel: "0 0 0 5|1' . 2' [. 1']|7 . 5 .|6 [. 1'] 7 [. 6]|5 . . 0|4 [. 6] 5 [. 4]|3 [. 5] 3 [. 1]|2 [. 4] 3 [. 2]|1 . 0 5|1' . 2' [. 1']|7 . 5 .|6 [. 1'] 7 [. 6]|5 . . 0|4 [. 6] 5 [. 4]|3 [. 5] 3 [. 1]|2 [. 4] 3 [. 2]|1 . . 0|" + "3 5 1' .|3 5 1' .|6 [. 1'] 7 [. 6]|5 . . 0|4 [. 6] 5 [. 4]|3 [. 5] 3 [. 1]|2 [. 4] 3 [. 2]|1 . . 0|".repeat(2).slice(0, -1),
+    ch: "-" + "|C|Em|F G|C A7|Dm G|C Am|Dm G|C".repeat(2) + "|C|C|F G|C A7|Dm G|C Am|Dm G|C".repeat(2) }),
+  arrange({ name: "Padhang Wulan", by: "Tembang dolanan Jawa", bpm: 88, beats: 2, to: 65, styles: ["oom", "arp"], vow: "oaaaoaaiaaauaaaeaaaiaeuaeeiaeaeeiaeoaaauuoe",
+    mel: "[0 5][5 4]|[3 5][1 3]|[2 4][7, 2]|1 .|[0 5][6 7]|1' [7 1']|[2' 1'][7 6]|5 .|[0 5][6 7]|1' 1'|[0 7][6 5]|6 4|[0 1'][7 6]|[5 5][2 4]|[3 3][2 2]|1 .",
+    ch: "-|C|G|C|C|F|G|C|C|F|G|F|F|C|G|C" }),
+  arrange({ name: "Potong Bebek Angsa", by: "Lagu rakyat Nusa Tenggara Timur", bpm: 108, beats: 2, to: 67, styles: ["oom", "kron"], vow: "ooeeaaaaiuaioaiaaaaaeaai" + "ooeiiooeaaaaaaaaaaaaa".repeat(2),
+    mel: "[5, 5,][1 1]|1 1|[7, 1][2 7,]|1 1|[5, 5,][1 2]|3 3|[2 3][4 2]|3 3|4 [6 4]|2 4|3 [5 3]|1 3|[2 3][4 2]|[7, 5,][6, 7,]|1 3|5 .|4 [6 4]|2 4|3 [5 3]|1 3|[2 3][4 2]|[7, 5,][6, 7,]|1 3|1 .",
+    ch: "C|C|G|C|C|C|G|C|F|G|C|Am|Dm|G|C|C7|F|G|C|Am|Dm|G|C G|C" }),
+  arrange({ name: "Sarinande", by: "Lagu rakyat Maluku", bpm: 108, to: 65, styles: ["arp"], sing: ["u", "u", "o"], vow: "aiaeuiaiae" + "eaaaiaauea" + "auaaauaaaaaaaiauiaa".repeat(2),
+    mel: "0 5, 6, 5,|3 . . 4|2 [. 1#] 2 3|1 . . .|0 2 3 4|5 . . 6|4 [. 3] 4 5|3 . . .|0 1 1 1|6 . . 7|1' . 7 6|5 . . .|0 3 5 1'|7 . 6 5|2 . 4 5|3 . . .|0 1 1 1|6 . . 7|1' . 7 6|5 . . .|0 3 5 1'|7 . 6 5|2 . 4 3|1 . . 0",
+    ch: "C|C|G|C|G7|C|Dm G7|C|C7|F|F|C|Am7|G|Dm G7|C|C7|F|F|C|Am7|G|Dm G7|C" }),
+  arrange({ name: "Si Patokaan", by: "Lagu rakyat Sulawesi Utara", bpm: 116, beats: 2, to: 65, styles: ["oom", "kron"], vow: "aaaaiaoaaaeoeoooaaa" + "aaaaiaoaaaeoeoooaa" + "aoaeoaaaauaeaeouaae".repeat(2),
+    mel: "[1 1][. 1]|1 [5 5]|3 [. 2]|1 [4 3]|2 [. 1]|7, [6, 7,]|1 [. 1]|1 0|[1 1][. 1]|1 [5 5]|3 [. 2]|1 [4 3]|2 [. 1]|7, [6, 7,]|1 [. 1]|1 [5 5]|6 1'|1' [7 6]|5 1'|3 [6 5]|4 [. 3]|2 [5 4]|3 4|5 [5 5]|6 1'|1' [7 6]|5 1'|1' [7 1']|2' [. 1']|7 [6 7]|1' [. 1']|1' 0",
+    ch: "C|C|Am|Am|Dm|G|C|C|C|C|Am|Am|Dm|G|C|C7|F|F|C|Am|Dm|G|C|C7|F|F|C|Am|Dm|G|C|C" }),
+  arrange({ name: "Soleram", by: "Lagu rakyat Riau", bpm: 88, to: 64, styles: ["arp"], sing: ["u", "u", "o"], vow: "oeaooeeaoeaaaaaiaaaiaaaiiuaaaaiiueaaiia" + "oeaaooeeaoeaaaaaaiaaaiaaaiiuaaaaiiueaaiia",
+    mel: "0 0 0 [1 2]|3 . [4 5][4 3]|2 . 0 [3 4]|5 . [6 5][4 6]|5 . [0 5][6 7]|1' [. 7][6 5][4 5]|3 [. 2][1 5][5 5]|[6 4][. 2][7, 1][3 2]|1 . 0 [1 2]|[3 3] . [4 5][4 3]|2 . . [3 4]|[5 5] . [6 5][4 6]|5 . [0 5][6 7]|1' [. 7][6 5][4 5]|3 [. 2][1 5][5 5]|[6 4][. 2][7, 1][3 2]|1 . . 0",
+    ch: "-|C|G|C F|C C7|F G|C Am7|Dm G|C G|C|G|C F|C C7|F G|C Am7|Dm G|C" }),
+  arrange({ name: "Yamko Rambe Yamko", by: "Lagu rakyat Papua", bpm: 100, to: 67, styles: ["drum"], vow: "eaoaeaoaoaaoe".repeat(2) + "eioieuaoooeouaouoaeae".repeat(2) + "oeo" + "eoeiooeoeoeiooeoeoeiooeoeoeio",
+    mel: "1' [. 5][5 6][3 5]|6 . [. 5][5 6]|2 . . 3|1 . . 0|1' [. 5][5 6][3 5]|6 . [. 5][5 6]|2 . . 3|1 . . 0|[1' (. 5)][5 5] 6 [5 6]|[5 6][1 2] 3 [2 3]|[2 3][1 2] 3 2|1 . . 0|[1' (. 5)][5 5] 6 [5 6]|[5 6][1 2] 3 [2 3]|[2 3][1 2] 3 2|1 . [0 5][5 5]|6 . [0 5][5 6]|2 . [0 1][1 2]|3 . [0 2][2 3]|1 . [0 5][5 5]|6 . [0 5][5 6]|2 . [0 1][1 2]|3 . [0 2][2 3]|1 . . 0",
+    ch: "C|F|G|C|C|F|G|C|C F|C Am|Dm G|C|C F|C Am|Dm G|C|F G|Dm G|C G|C|F G|Dm G|C G|C" }),
+  arrange({ name: "Ayang-Ayang Gung", by: "Lagu rakyat Jawa Barat", bpm: 150, to: 67, styles: ["oom"], vow: "aaaauuooaaeeaiaauuaiaaaaaaaiuuaoooooaaiuueuoeii",
+    mel: "3 5 3 5|5 . . 5|3 [. 2] 3 2|2 . 0 2|4 [. 4] 4 4|3 . . 3|2 [. 1] 3 2|1 . 0 1|3 5 3 5|5 . . 5|3 [. 2] 3 2|2 . 0 2|4 [. 4] 4 4|3 . . 3|2 [. 1] 3 2|1 . 0 1|3 5 3 5|5 . . 5|3 [. 2] 3 2|2 . 0 2|4 [. 4] 4 4|3 . . 3|2 [. 1] 3 2|1 [0 3] 3 3|2 1 3 2|1 [. 3] 3 3|2 1 3 2|1 . . 0",
+    ch: "C|C|C|G7|G7|C|G|C|C|C|C|G7|G7|C|G|C|C|C|C|G7|G7|C|G|C|G|C|G|C" }),
+  arrange({ name: "Buka Pintu", by: "Lagu rakyat Maluku", bpm: 124, to: 65, styles: ["oom"], vow: "uaiuuaiueaauaueioooaeaaaiuaeeaaiiaeauuaiuuaiaaiooaeaauaueeeeeeaaiiaeauuaiuuaiaaiooaeaauaaue",
+    mel: "0 0 0 [5 4]|3 5, 1 3|5, 1 . [3 5]|4 4 [4 3][4 3]|2 . 0 [4 3]|2 4 7, 2|5, 7, . [5 5]|5 . [. 6][5 4]|3 . 0 [5 5]|6 6 [6 5][6 5]|4 . 0 [6 6]|5 5 [5 4][5 4]|3 . 0 [4 3]|[5 2] . . [2 3]|4 4 3 2|3 . [1 3][. 5]|6# . 0 [5 5]|6 6 [6 5][6 5]|4 . 0 [6 6]|5 5 [5 4][5 4]|3 . 0 [4 3]|[5 2] . . [2 3]|4 4 [3 7,][. 2]|1 . . .",
+    ch: "-|C|C|Dm|Dm|G|G|C|C|F|F|C|A7|Dm|G7|C|C7|F|F|C|A7|Dm|G7|C" }),
+  arrange({ name: "Burung Tantina", by: "Lagu rakyat Maluku", bpm: 132, beats: 3, to: 65, styles: ["oom"], vow: "oaiauuaiaaiiaaaaiaaoaiauuaiaaiiaaaaiaaaiauaaieiiaaaaaaiiaaaiauaaieiiaaaaaaiiaa",
+    mel: "1 1 1|3 . [1 3]|5 5 6|5 . 0|5, 7, 2|4 3 2|1 1 2|1 . 0|1 1 1|3 . [1 3]|5 5 6|5 . 0|5, 7, 2|4 3 2|1 1 2|1 . 0|6 6 4|1' . [7 6]|5 3 6|5 . 0|5, 7, 2|4 3 2|1 1 3|5 . 0|6 6 4|1' . [7 6]|5 3 6|5 . 0|5, 7, 2|4 3 2|1 1 2|1 . .",
+    ch: "C|C|C|C|G|G7|C|C|C|C|C|C|G|G7|C|C|F|F|C|C|G|G7|C|C7|F|F|C|C|G|G7|C|C" }),
+  arrange({ name: "Cup Mak Ilang", by: "Lagu rakyat Sumatera Selatan", bpm: 168, to: 67, styles: ["oom"], vow: "uaiaaiaaaauiaooeeaiiuuaauuaiaaiaaaauiaooeeaiiuuaauaaaiauaeaauoeaaieoaoiaaoaiaiaaiauuuaaeaa",
+    mel: "3 . 3 [. 3]|3 . . [3 3]|3 5 4 3|2 . 0 [7, 1]|2 [. 2] 2 [. 2]|2 . . [5 5]|2 4 3 2|3 . . 0|3 . 3 [. 3]|3 . . [3 3]|3 5 4 3|2 . 0 [7, 1]|2 [. 2] 2 [. 2]|2 . . [5 5]|2 4 3 2|1 . . 0|0 5 5 5|5 . . .|0 3 6 5|4 [3 2] . .|0 1 2 3|4 [. 5] . [0 5]|2 3 4 5|3 . . .|0 5 5 5|5 . . .|0 3 6 5|4 [3 2] . .|0 2 2 2|4 [. 5] . [0 5]|2 4 3 2|1 . . 0",
+    ch: "C|C|C|G7|G7|G7|G7|C|C|C|C|G7|G7|G7|G7|C|G7|C|C|G7|G7|G7|G7|C|G7|C|C|G7|G7|G7|G7|C" }),
+  arrange({ name: "E Mambo Simbo", by: "Lagu rakyat Papua", bpm: 126, to: 67, styles: ["drum", "kron"], vow: "eaoioeeaoioaoaoeeaoioeeaoioaoaoeaoaaaaeeeaoaaeaoaaaaeeeaoaae",
+    mel: "[5 5] 1' [5 6][. 5]|[. 0] 6 . 0|[5 5][. 3] 5 0|[1 1][. 1][1 3][. 0]|[5 5] 1' [5 6][. 5]|[. 0] 6 . 0|[5 5][. 3] 5 0|[1 1][. 1][1 3][. 0]|[3 3][3 3][. 5] 3|1 0 2 .|3 . [1 1][. 1]|1 1 0 0|[3 3][3 3][. 5] 3|1 0 2 .|3 . [1 1][. 1]|1 1 0 0",
+    ch: "C|C|C|C|C|C|C|C|C|C G|C|C|C|C G|C|C" }),
+  arrange({ name: "Gelang Sipaku Gelang", by: "Lagu rakyat Sumatera Barat", bpm: 104, to: 67, styles: ["oom", "arp"], vow: "eaiaueaeaiaaaaaiuaaiauaaiauaeaaaaaiuaaiauaaiauaeaaaa",
+    mel: "0 0 0 5,|1 [. 3][5 3][. 1]|2 . 0 [6, 7,]|1 [. 7,][2 1][7, 6,]|5, . [0 1][2 3]|4 [. 4][6 5][. 4]|3 [. 3][5 4][. 3]|2 [. 2][2 6,][. 7,]|1 . [0 1][2 3]|4 [. 4][6 5][. 4]|3 [. 3][5 4][. 3]|2 [. 2][2 6,][. 7,]|1 . . .",
+    ch: "-|C|G|F G|C|F G7|C Am7|Dm G|C|F G7|C Am7|Dm G|C" }),
+  arrange({ name: "Goro-Gorone", by: "Lagu rakyat Maluku", bpm: 146, to: 63, styles: ["oom"], vow: "oooeeaoaoaiaooaaooaioooeoaaaiaaoiaoaiooaeaaueaoiuauiiooaaaaueioauuauueuiaiuaauaauaaeaaeaieuauaiauaeuiaauaauaiuaouauaeii",
+    mel: "5 5 1' 1'|5 . . [1' 1']|7 6 5 4|3 3 [. 0][1 1]|2 2 5 4|3 3 . [1 1]|2 2 1 7,|1 1 [. 0][3 4]|5 . 1' 1'|5 5 . [1' 1']|7 6 5 4|3 3 [. 0][1 1]|2 2 5 4|3 3 . [1 1]|2 2 1 7,|1 1 [. 0][1' 7]|6 4 1 4|[6 6] . [. 1'][7 6]|5 3 1 3|5 . [0 5][6 5]|4 2 7, 2|4 . [. 6][5 4]|3 . 5 [. 3']|3' . 0 [1' 7]|6 4 1 4|6 . [. 1'][7 6]|5 3 1 3|5 . [0 5][6 5]|4 2 2 4|1' 2' 1' 7|1' . . .|. . 0 0",
+    ch: "C|C|F|C|G|C|G|C|C|C|F|C|G|C|G|C|F|F|C|C|G7|G7|C|C7|F|F|C|C|G7|G7|C|C" }),
+  arrange({ name: "Kadal Nongak", by: "Lagu rakyat Nusa Tenggara Barat", bpm: 120, to: 67, styles: ["oom", "kron"], vow: "aaoaeeaieaaaeaiaaueeueaeieaaaaeaeaiaaa",
+    mel: "0 [0 3] 3 3|3 5 2 3|5 [0 2] 2 2|2 [. 3] 5 6|[. 5][0 3] 5 2|1 [0 3] 2 3|[6, 1][. 2] 3 3|1 [0 3] 2 3|[6, 1][. 2][3 2][. 1]|. . . 0",
+    ch: "-|C|C G|G|C G|C|Am|C|Am G|C" }),
+  arrange({ name: "Lenggang Kangkung", by: "Lagu rakyat Betawi, Jakarta", bpm: 116, to: 67, styles: ["oom", "kron"], vow: "eaeaaaauauieoaaeaeaaaauauieoaaaaiuueeuuuaeaiuaeaaaaiuueeuuuaeaiuaeaa",
+    mel: "0 0 0 5|3 [. 5][3 5][6 5]|5 . 0 5|6 [5 6] 7 [. 6]|5 . 0 5|3 [. 5][3 5][6 5]|5 . 0 5|6 [5 6] 7 [. 6]|5 . 0 [3 2]|1 [1 5,][1 5,][1 2]|3 [3 3] 5 3|2 [1 2] 3 [. 2]|1 . 0 [3 2]|1 [1 5,][1 5,][1 2]|3 [3 3] 5 3|2 [1 2] 3 [. 2]|1 . . .",
+    ch: "-|C|C|F G|C G|C|C|F G|C|Am|Em|Dm G|C|Am|Em|Dm G|C" }),
+  arrange({ name: "Mande-Mande", by: "Lagu rakyat Maluku", bpm: 134, to: 65, styles: ["oom"], vow: "aeaeaoaeaeaoaaaiaaeauaaieaeaaoaaoaaoaaoiaaiauuoaaoiaaiauauoaueaeaaaaauaaooaaaeaaieaeauaa",
+    mel: "0 5 5 [. 4]|3 . . [1 1]|[3 3] . . [2 1]|2 . . .|0 [3 4][3 2][1 7,]|[6, 6,] . . [5, 5,]|[1 1] . [2 1][2 3]|1 . . .|0 0 5 [. 3]|6 . 5 [. 3]|6 . 5 [. 5#]|6 . . .|0 5 1' [. 5]|[3 3] . . [1 1]|[3 3] . . [2 1]|2 . . .|0 1 1 [. 7,]|[6, 6,] . . [5, 5,]|[1 1] . [2 1][2 3]|1 . . .|0 [5 5] 5 [. 4]|[3 3] . . [1 1]|[3 3] . . [2 1]|[3 2] . . .|0 [3 4][3 2][1 7,]|[6, 6,] . . [5, 5,]|[1 1] . [2 1][2 3]|[3 1] . . .",
+    ch: "C|C|C|G|G|F|C G|C|C7|F|F|F|C|C|C|G|G|F|C G|C|G|C|C|G|G|F|C G|C" }),
+  arrange({ name: "Nona Manis Siapa yang Punya", by: "Lagu rakyat Maluku", bpm: 112, beats: 2, to: 67, styles: ["oom", "kron", "arp"], vow: "oaaiiaauaoaaiiaauaoaaiiaauaauaiuaa",
+    mel: "1 [. 3]|[2 1][7, 1]|2 2|2 0|2 [. 4]|[3 2][1 2]|3 3|3 0|5 [. 6]|[5 3][4 5]|6 6|6 [5 4]|3 [. 1]|2 [. 7,]|1 .|. 0",
+    ch: "C|C|G|G|G|G|C|C|C7|C7|F|F|C|G|C|C" }),
+  arrange({ name: "Pang Lipang Dang", by: "Lagu rakyat Lampung", bpm: 128, to: 65, styles: ["oom"], vow: "aiaiaaaiaaiiaaiaiaaaiiaauauuauuaueiauuauuaaiaaieaiaaaieiaeiaieaiaaaieiaeieaaiaaaaeaaiaaaaauieui",
+    mel: "3 [3 4][. 3] 2|1 . . [3 4]|5 5 6 5|3 . . 0|5 [5 5][. 4] 3|2 . . [1 2]|3 1 2 7,|1 . . 0|3 . 3 2|1 . . [3 4]|5 5 6 5|3 . . 0|5 . 4 3|2 . . [1 2]|3 1 2 7,|1 . 0 [5 5]|1' 7 6 7|1' . . [2' 1']|7 6 7 6|5 . 0 [5 5]|1' 7 6 7|1' . . [2' 1']|7 6 7 6|5 . 0 [5 5]|5 5 2 3|4 . . [4 4]|4 4 4 3|5 . 0 [3 3]|2 4 3 2|1 . . 0",
+    ch: "C|C|G|C|C|G|C G|C|C|C|G|C|C|G|C G|C|C|F|G|C|C|F|G|C|C|Dm|G7|C|G7|C" }),
+  arrange({ name: "Peia Tawa-Tawa", by: "Lagu rakyat Sulawesi Tenggara", bpm: 150, to: 67, styles: ["oom"], vow: "eiaaaaaeiaaaaaoaaeuueiaaaaaeiaaaaaoaaeuueuuaeeuuaaoiaoaoouoeuuaeeuuaaoiaoaoouoououooououuaooououeoaeaououooououuaooououeoau",
+    mel: "0 0 0 [1 2]|[3 3][3 3] 3 [1 2]|[3 3][3 3] 3 1|2 . [4 3][. 2]|1 . 0 [1 2]|[3 3][3 3] 3 [1 2]|[3 3][3 3] 3 1|2 . [4 3][. 2]|1 . . .|. 0 0 [1 1]|4 . 4 4|3 . 0 [1 1]|4 . [4 6][5 4]|3 . 0 1|2 . [2 4][3 2]|1 . 0 [1 1]|4 . 4 4|3 . 0 [1 1]|4 . [4 6][5 4]|3 . 0 1|2 . [2 4][3 2]|1 . . .|0 0 0 [1 1]|4 . 4 4|3 . 0 [1 1]|4 . [4 6][5 4]|3 . 0 [1 1]|2 [. 2] 1 [1 2]|3 . 0 [1 1]|4 . 4 4|3 . 0 [1 1]|4 . [4 6][5 4]|3 . 0 [1 1]|2 [. 2] 3 2|1 . . .",
+    ch: "-|C|C|G|C|C|C|G|C|C|F|Em|F|C|G|C|F|Em|F|C|G|C|C|F|Em|F|C|G|C|F|Em|F|C|G|C" }),
+  arrange({ name: "Putri Cening Ayu", by: "Lagu rakyat Bali", bpm: 116, to: 67, styles: ["arp"], vow: "uieiaauiieeiuaeeeuaaaauueeeeaaaaaaaaaaaieeiaiiooiieuaeaiaeoouaaiiaaauaieaiieaaieaiaeiooaaaeiaeeeeaaeuuuuauaeeeeaauaeaeeii",
+    mel: "0 0 0 3|5 [. 3] 2 [3 6]|5 . . [3 5]|3 [. 2] 1 5|3 . 0 [2 3]|2 [. 1][6, 2][1 6,]|5, . 0 6,|1 [. 2][3 5][3 2]|3 [. 1] 1 [. 1]|6, [. (1 1)] 2 6,|1 . 0 3|5 [. 3] 2 [3 6]|5 . . [3 5]|3 [. 2] 1 5|3 . 0 [2 3]|2 [. 1][6, 2][1 6,]|5, . 0 6,|1 [. 2][3 5][3 2]|3 [. 1] 1 [. 1]|6, [. 1] 2 6,|1 . 0 5|3 [. 2] 3 5|1 . . 5|3 [. 2] 3 5|1 . 0 3|2 [. 1] 6, 3|2 . . 1|6, [. 2] 1 6,|5, . 0 6,|1 [. 2][3 5][3 2]|3 [. 1] 1 [. 1]|6, [. 1] 2 3|1 . . .",
+    ch: "-|C|Em|Am|Em|Dm|G|C|Am|F G|C G|C|Em|Am|Em|Dm|G|C|Am|F G|C G|C|F|C|Am|Dm|G|F|G|C|Am|F G|C" }),
+  arrange({ name: "Rambadia", by: "Lagu rakyat Tapanuli, Sumatera Utara", bpm: 126, to: 67, styles: ["oom", "kron"], vow: "aaiaaauaaioiioioaaaooaaiaaauaaiouououaouooaaiaiaiaooaaaaauueeueoaaiaiaiaooaaaaauueeueo",
+    mel: "0 0 0 [1 2]|3 3 3 5|[4 5][4 3][2 1][7, 1]|2 [. 2] 5 [. 4]|3 . 3 [1 2]|3 3 3 5|[4 5][4 3][2 1][7, 1]|2 [. 2] 1 [. 7,]|1 . [1 1][7, 1]|2 [2 2][. 2] 2|[4 5][4 3][2 1][7, 1]|2 [2 2][. 1] 7,|1 . [0 1][7, 1]|2 [2 2][. 2] 2|[4 5][4 3][2 1][7, 1]|2 [2 2][. 1] 7,|1 . 0 0",
+    ch: "-|C|Dm|G|C|C|Dm|G|C|Dm|G7|Dm G|C|Dm|G7|Dm G|C" }),
+  arrange({ name: "Ratu Anom", by: "Lagu rakyat Bali", bpm: 80, to: 67, styles: ["arp", "oom"], vow: "auuaoeaiaieieauuaoeaiaieieoieauiuieiaaoieauiuieiaa",
+    mel: "0 0 0 [0 3]|5 [6 5][3 1][2 3]|[5 5][6 5] 3 [0 3]|5 [6 5][3 1][2 3]|[5 5][6 5] 3 [0 3]|2 [. 5][3 3][2 3]|[2 5][3 2] 1 [0 3]|2 [. 5][3 3][2 3]|[2 5][3 2] 1 .",
+    ch: "-|C Am|Em Am|C Am|Em Am|Dm Em|Dm G C C|Dm Em|Dm G C C" }),
+  arrange({ name: "Saputangan Babuncu Ampat", by: "Lagu rakyat Kalimantan Selatan", bpm: 116, to: 62, styles: ["oom"], vow: "auaauuaaauuaiaaiiaaiauaauuaaauuaiaaiiaaiuaaiaaaiaauaaiaiauiuaaiaaaiaauaaiaiauei",
+    mel: "0 [3 4][5 6][3 4]|[5 5] 5 . .|0 [3 4][5 6][7 1']|[2' 2'] 2' . .|0 2' 3' [. 2']|[2' 1'] . . .|0 [3 4][5 6][3 4]|[5 5] 5 . .|0 [3 4][5 6][7 1']|[2' 2'] 2' . .|0 2' 3' [. 2']|[2' 1'] . . .|[0 3'][. 1'] 2' [. 7]|6 [. 5] . .|2' . 3' [. 2']|[2' 1'] . . .|[0 3'][. 1'] 2' [. 7]|6 [. 5] . .|2' . 3' [. 2']|[2' 1'] . . 0",
+    ch: "C|C|C|D|G|C|C|C|C|D|G|C|C|G|Dm G|C|C|G|Dm G|C" }),
+  arrange({ name: "Sirih Kuning", by: "Lagu rakyat Betawi, Jakarta", bpm: 120, to: 62, styles: ["oom"], vow: "auiaoaaeaiaaaiaaiaaoaiaaiaaoaeiiaiauiaoaaeauaaaiaaaiaoaiaaaiaoaaaieaiiiuioaaaaiioaaaiuiaoaaiuiaoaeaeoo",
+    mel: "0 5 3 5|1' [. 2'] 3' .|[0 2'][2' 1'] 7 6|5 [. 5] 1' .|0 5 [6 5][4 3]|4 [. 3] 2 2|0 5 [6 5][4 3]|4 [. 3] 2 2|0 [2' 1'] 2' 3'|1' . . .|0 5 3 5|1' [. 2'] 3' .|[0 2'][2' 1'] 7 6|5 [. 5] 1' .|0 5 [6 5][4 3]|4 [. 3] 2 2|0 5 [6 5][4 3]|4 [. 3] 2 2|0 [2' 1'] 2' 3'|1' . . .|0 3' 2' 1'|6 [. 6] 1' .|0 [2' 1'] 7 6|5 [. 5] 1' .|0 5 [6 5][4 3]|4 [. 3] 2 2|0 5 [6 5][4 3]|4 [. 3] 2 2|0 [2' 1'] 2' 3'|1' . . .",
+    ch: "-|C|G|C|Am7|Dm|G|Dm|G|C|G|C|G|C|Am7|Dm|G|Dm|G|C|C7|F|G|C|Am7|Dm|G|Dm|G|C" }),
+  arrange({ name: "Te Kate Dipanah", by: "Tembang dolanan Jawa Tengah", bpm: 138, to: 67, styles: ["oom", "kron"], vow: "eaeiaaiaaioeaaaaauoeooiooioiaeooiooioiae",
+    mel: "0 0 0 5|5 5 3 2|1 1 2 3|2 5 3 2|1 1 2 3|2 5 3 2|1 1 1 5,|6, 5, 6, 2|1 1 1 5,|6, 5, 6, 2|1 . . 0",
+    ch: "-|C|C|G|C|G|C|F|C|F|C" }),
+  arrange({ name: "Tumpi Wayu", by: "Lagu rakyat Kalimantan Tengah", bpm: 96, beats: 3, to: 65, styles: ["arp", "oom"], vow: "uiauaaaauaiiaauaauaaauueaauauuauaa",
+    mel: "0 0 5|5 . 3|5 . 6|1' 6 5|3 [. 0] 1|1 . 1|2 . 3|5 3 2|1 [. 0] 6|6 . 6|5 . 6|1' 6 5|3 [. 0] 1|1 . 3|2 . 3|5 3 2|1 . 0",
+    ch: "-|C|C|F|C|Am|Dm|G|C|F|C|F|C|Am|Dm|G|C" }),
+  arrange({ name: "Wak Wak Gung", by: "Lagu anak Betawi, Jakarta", bpm: 150, to: 67, styles: ["oom"], vow: "aauaieaiauaaeaauaaoaiooauaiuiaaiiaaauueiiiaeaeaaaeaiaaeaeieiiaiuaeiuaeeeaiaaaeaueaeaiaauaeeaioaaiuueoeaaiuiiaoiaaiiaaauueiii",
+    mel: "3 . 2 .|1 . 5, 5,|3 3 2 2|1 . 5, 5,|3 3 2 2|1 5, 5, 6,|3 [2 1] 2 1|1 . 5, 3|1 . . .|3 3 2 2|1 5 5 6|3 [2 1] 2 1|1 . . .|1 3 3 6|5 . 6 .|3 2 3 2|2 . . .|0 2 2 3|4 4 4 3|2 1 2 4|3 . . .|3 3 3 6|5 . 6 .|3 2 3 2|2 . . .|0 2 2 3|2 . 2 3|5 6 3 2|1 . . 0|3 . 2 .|1 . 5, 5,|3 3 2 2|1 . 5, 5,|3 3 2 2|1 5, 5, 6,|3 [2 1] 2 1|1 . . .",
+    ch: "C G|C|C G|C|C G|C|C G|C|C|C G|C|C G|C|C Am|C F|C G|G|G|F|G|C|C Am|C F|C G|G|G|G|C G|C|C G|C|C G|C|C G|C|C G|C" }),
+  arrange({ name: "Waktu Hujan Sore-Sore", by: "Lagu rakyat Maluku", bpm: 120, to: 65, styles: ["oom"], vow: "auuaoeoeiaaaooeaieoaoeoaeaiaaaaaiuuiaooouaaaaiiiaeaoaaaeauaaaiiaaeaeaaiaioaaaeaaioaoeaeoaieaaaaeaauaue",
+    mel: "0 [1 7,][1 7,][1 2]|[3 3] . 0 [5 5]|[6 6] . [. 6][5 6]|[5 3] . 0 0|0 [5 6][5 4][3 2]|[3 1] . 0 [3 4]|[3 2] . 0 [1 7,]|[2 1] . 0 0|0 [1 7,][1 7,][1 2]|[3 3] . [0 5][5 5]|[6 6] . [. 5][. 6]|[5 3] . 0 0|0 [5 6][5 4][3 2]|[3 1] . 0 [3 4]|[3 2] . 0 [1 7,]|[2 1] . 0 0|0 0 5 [. 4]|[6 6] . 0 [6 7]|1' . [7 1'][. 7]|6 . 0 0|0 6 6 [. 6]|[5 3] . 0 [3 4]|5 [. 6] 5 3|2 . 0 0|0 0 3 [. 4]|[5 3] . 0 [1 7,]|2 . [4 3][. 2]|1 . . 0",
+    ch: "C|C|F|C|C|C|G|C|C|C|F|C|C|C|G|C|C7|F|F|F|F|C|C|A#|G|C|G|C" })
+];
+const JACQUES = oct => bars(rep("F4 G4 A4 F4", 2), rep("A4 Bb4 C5*2", 2), rep("C5*.5 D5*.5 C5*.5 Bb4*.5 A4 F4", 2), rep("F4 C4 F4*2", 2)).replace(/([A-G]b?)(\d)/g, (_, n, d) => n + (+d + oct));
+const round = (tune, lag, len, times) => [3, 2, 1, 0].map((n, i) => (n ? `r*${n * lag} ` : "") + rep(tune(i < 2 ? -1 : 0), times) + (n < 3 ? ` r*${(3 - n) * lag}` : ""));
+const ROW = oct => angka(bars("1*1.5 1*1.5 1 2*.5 3*1.5 3 2*.5 3 4*.5 5*3", rep("1'*.5", 3), rep("5*.5", 3), rep("3*.5", 3), rep("1*.5", 3), "5 4*.5 3 2*.5 1*3"), 62 + oct * 12);
+// Pachelbel's ground with its first three variations passed from voice to voice, eight beats apart
+const KANON = (() => {
+  const g = "D3*2 A2*2 B2*2 F#2*2 G2*2 D3*2 G2*2 A2*2", v1 = "3' 2' 1' 7 6 5 6 7", v2 = "1' 7 6 5 4 3 4 2", v3 = "1 3 5 4 3 1 3 2 1 6, 1 5 4 6 5 4";
+  const half = s => s.split(" ").map(n => n + "*2").join(" "), voice = (tonic, rest, third) => (rest ? `r*${rest} ` : "") + angka([half(v1), half(v2), v3, v3].slice(0, third).join(" "), tonic);
+  return [rep(g, 5) + " D3*4", voice(50, 32, 3) + " F#3*4", voice(62, 16, 4) + " D4*4", voice(62, 0, 4) + " " + angka(half(v1), 62) + " D5*4"];
+})();
+const DUNIA = [
+  { name: "Ode to Joy", by: "Ludwig van Beethoven, 1824", bpm: 116, key: 7, vow: ["u", "o", "o", "aeoaieoa"], parts: (() => {
+    const A = { s: "B4 B4 C5 D5 D5 C5 B4 A4 G4 G4 A4 B4", a: "G4 G4 G4 G4 G4 G4 G4 F#4 D4 E4 F#4 G4", t: "D4 D4 E4 D4 D4 E4 D4 D4 B3 B3 A3 D4", b: "G3 G3 C3 B2 B2 C3 D3 D3 G2 E3 D3 G3" };
+    const x = { s: "B4*1.5 A4*.5 A4*2", a: "G4*1.5 F#4*.5 F#4*2", t: "D4*1.5 D4*.5 D4*2", b: "D3*1.5 D3*.5 D3*2" };
+    const y = { s: "A4*1.5 G4*.5 G4*2", a: "F#4*1.5 D4*.5 D4*2", t: "C4*1.5 B3*.5 B3*2", b: "D3*1.5 G2*.5 G2*2" };
+    const B = { s: "A4 A4 B4 G4 A4 B4*.5 C5*.5 B4 G4 A4 B4*.5 C5*.5 B4 A4 G4 A4 D4*2", a: "F#4 F#4 G4 D4 F#4 F#4 G4 D4 F#4 F#4 G4 F#4 E4 E4 A3*2", t: "D4 D4 D4 B3 D4 D4 D4 B3 D4 D4 D4 B3 B3 C#4 F#3*2", b: "D3 D3 G2 B2 D3 D3 G2 G2 D3 D3 B2 D#3 E3 A2 D3*2" };
+    return "btas".split("").map(k => bars(A[k], x[k], A[k], y[k], B[k], A[k], y[k]));
+  })() },
+  { name: "Frère Jacques", by: "Lagu anak Prancis", bpm: 122, key: 5, vow: ["eeae", "eeae", "eeae", "eeae"],
+    parts: ["r*24 " + rep(JACQUES(-1), 2), "r*16 " + rep(JACQUES(-1), 2), "r*8 " + rep(JACQUES(0), 2), rep(JACQUES(0), 2)] },
+  { name: "Malam Kudus", by: "Franz Xaver Gruber, 1818", bpm: 104, key: 0, vow: ["u", "u", "o", "aaauuuieea"], parts: (() => {
+    const c = { s: "G4*1.5 A4*.5 G4 E4*3", a: "E4*1.5 F4*.5 E4 C4*3", t: "C4*3 G3*3", b: "C3*3 C3*3" };
+    const g = { s: "D5*2 D5 B4*3 C5*2 C5 G4*3", a: "F4*2 F4 F4*3 G4*2 G4 E4*3", t: "B3*2 B3 D4*3 E4*2 E4 C4*3", b: "G3*2 G3 G2*3 C3*2 C3 C3*3" };
+    const f = { s: "A4*2 A4 C5*1.5 B4*.5 A4", a: "F4*2 F4 A4*1.5 G4*.5 F4", t: "C4*2 C4 C4*3", b: "F3*2 F3 F3*3" };
+    const z = { s: "D5*2 D5 F5*1.5 D5*.5 B4 C5*3 E5*3 C5 G4 E4 G4*1.5 F4*.5 D4 C4*6", a: "F4*2 F4 F4*3 E4*3 G4*3 G4 E4 C4 B3*3 G3*6", t: "B3*2 B3 D4*3 C4*3 C4*3 E4 C4 G3 F3*3 E3*6", b: "G3*2 G3 G2*3 C3*3 C3*3 G2*3 G2*3 C3*6" };
+    return "btas".split("").map(k => bars(c[k], c[k], g[k], f[k], c[k], f[k], c[k], z[k]));
+  })() },
+  { name: "Amazing Grace", by: "Lagu rakyat Amerika", bpm: 84, key: 7, vow: ["o", "u", "o", "aeieaoeieou"], parts: [
+    "G2 G2*3 G3*2 F3 E3*2 C3 G2*3 G2*3 E3*2 A2 D3*3 D3*2 B2 G2*3 G2*3 C3*3 G2*3 E3*3 D3*2 D3 G2*5",
+    "G3 B3*3 B3*3 C4*2 G3 G3*3 B3*3 E4*2 C#4 A3*3 C4*2 D4 B3*3 B3*3 C4*2 G3 G3*3 B3*3 B3*2 C4 C4*3 B3*2",
+    "B3 D4*3 D4*3 E4*2 C4 B3*3 D4*3 G4*2 G4 F#4*3 F#4*2 G4 G4*3 G4*2 F4 E4*2 C4 B3*3 E4*3 G4*2 F#4 E4*3 D4*2",
+    "D4 G4*2 B4*.5 G4*.5 B4*2 A4 G4*2 E4 D4*2 D4 G4*2 B4*.5 G4*.5 B4*2 A4 D5*5 B4 D5*2 B4*.5 G4*.5 B4*2 A4 G4*2 E4 D4*2 D4 G4*2 B4*.5 G4*.5 B4*2 A4 G4*5"] },
+  { name: "Auld Lang Syne", by: "Lagu rakyat Skotlandia", bpm: 104, key: 5, vow: ["u", "o", "o", "oaaieaoei"], parts: [
+    bars("F2", "F3*2 F3 F3 C3*2 C3 C3 F3*2 F3 A2 Bb2*3 Bb2 F3*2 F3 F3 C3*2 C3 C3 Bb2*2 C3 C3 F2*3", "Bb2", "F3*2 F3 F3 C3*2 C3 Bb2 F3*2 F3 A2 Bb2*3 Bb2 F3*2 F3 F3 C3*2 C3 C3 Bb2*2 C3 C3 F2*4"),
+    bars("F3", "A3*2 A3 C4 Bb3*2 Bb3 C4 A3*2 C4 Eb4 D4*3 D4 C4*2 C4 A3 Bb3*2 Bb3 C4 Bb3*1.5 F3*.5 G3 E3 C3*3", "Bb3", "C4*2 C4 A3 Bb3*2 Bb3 Bb3 C4*2 C4 Eb4 D4*3 D4 C4*2 C4 A3 Bb3*2 Bb3 C4 Bb3*1.5 F3*.5 G3 E3 C3*4"),
+    bars("A3", "C4*2 C4 F4 E4*2 E4 E4 C4*2 F4 F4 F4*3 F4 F4*2 F4 C4 E4*2 E4 E4 D4*1.5 Bb3*.5 Bb3 Bb3 A3*3", "F4", "F4*2 F4 C4 E4*2 E4 F4 F4*2 F4 F4 F4*3 F4 F4*2 F4 C4 E4*2 E4 E4 D4*1.5 Bb3*.5 Bb3 Bb3 A3*4"),
+    bars("C4", "F4*1.5 F4*.5 F4 A4 G4*1.5 F4*.5 G4 A4 F4*1.5 F4*.5 A4 C5 D5*3 D5 C5*1.5 A4*.5 A4 F4 G4*1.5 F4*.5 G4 A4 F4*1.5 D4*.5 D4 C4 F4*3", "D5", "C5*1.5 A4*.5 A4 F4 G4*1.5 F4*.5 G4 D5 C5*1.5 A4*.5 A4 C5 D5*3 D5 C5*1.5 A4*.5 A4 F4 G4*1.5 F4*.5 G4 A4 F4*1.5 D4*.5 D4 C4 F4*4")] },
+  arrange({ name: "Twinkle, Twinkle, Little Star", by: "Melodi rakyat Prancis", bpm: 104, to: 65, styles: ["hold", "arp"], sing: ["u", "u", "o"], vow: "auieauaeioaeieoaieauaeio",
+    mel: "1 1 5 5|6 6 5 .|4 4 3 3|2 2 1 .|5 5 4 4|3 3 2 .|5 5 4 4|3 3 2 .|1 1 5 5|6 6 5 .|4 4 3 3|2 2 1 .",
+    ch: "C|F C|F C|G C|C F|C G|C F|C G|C|F C|F C|G C" }),
+  arrange({ name: "Greensleeves", by: "Lagu rakyat Inggris", bpm: 138, beats: 3, to: 70, styles: ["oom"], vow: "aaioueaieoaieuoaio",
+    mel: "0 0 6,|1 . 2|3 [. 4#] 3|2 . 7,|5, [. 6,] 7,|1 . 6,|6, [. 5,#] 6,|7, . 5,#|3, . 6,|1 . 2|3 [. 4#] 3|2 . 7,|5, [. 6,] 7,|1 [. 7,] 6,|5,# [. 4,#] 5,#|6, . .|6, . 0|5 . .|5 [. 4#] 3|2 . 7,|5, [. 6,] 7,|1 . 6,|6, [. 5,#] 6,|7, . 5,#|3, . .|5 . .|5 [. 4#] 3|2 . 7,|5, [. 6,] 7,|1 [. 7,] 6,|5,# [. 4,#] 5,#|6, . .|. . 0",
+    ch: "-|Am|Am|G|G|Am|Am|E|E|Am|Am|G|G|Am|E|Am|Am|C|C|G|G|Am|Am|E|E|C|C|G|G|Am|E|Am|Am" }),
+  arrange({ name: "Jingle Bells", by: "James Lord Pierpont, 1857", bpm: 152, to: 67, styles: ["oom"], vow: "aioeaaeioeaaaouea" + "aioeaaeioeaaaooaeia" + "ieeieeieaieooaiiiiaeooeeie" + "ieeieeieaieooaiiiiaeooeei",
+    mel: "5, 3 2 1|5, . . [5, 5,]|5, 3 2 1|6, . . 0|6, 4 3 2|7, . . 0|5 5 4 2|3 . . 0|5, 3 2 1|5, . . 0|5, 3 2 1|6, . . 6,|6, 4 3 2|5 5 5 5|6 5 4 2|1 . 5 .|3 3 3 .|3 3 3 .|3 5 1 [. 2]|3 . . .|4 4 4 [. 4]|4 3 3 [3 3]|3 2 2 3|2 . 5 .|3 3 3 .|3 3 3 .|3 5 1 [. 2]|3 . . .|4 4 4 [. 4]|4 3 3 [3 3]|5 5 4 2|1 . . .",
+    ch: "C|C|C|F|F|G|G|C|C|C|C|F|F|G|G|C G|C|C|C|C|F|C|D|G|C|C|C|C|F|C|G|C" }),
+  arrange({ name: "Karnaval Venesia", by: "Melodi rakyat Italia", bpm: 156, beats: 3, to: 65, styles: ["oom", "oom"], vow: "oiaaua" + "uaoiaa" + "aaiauaa" + "uaoiaa",
+    mel: "0 0 5|5 . 3|1' . 3|2 . .|0 0 3|4 . 6|5 . 4|3 . .|0 0 5|5 . 3|1' . 3|2 . .|0 0 1'|7 . 5|6 . 7|1' . .",
+    ch: "-|C|C|G|G|G7|G7|C|C|C|C|Dm|Dm|G|G7|C" }),
+  arrange({ name: "Korobeiniki", by: "Lagu rakyat Rusia", bpm: 132, to: 69, styles: ["hold", "oom", "kron"], vow: "oiauaieaoaieoaueiaoe",
+    mel: "3 [7, 1] 2 [1 7,]|6, [6, 1] 3 [2 1]|7, [. 1] 2 3|1 6, 6, 0|2 [. 4] 6 [5 4]|3 [. 1] 3 [2 1]|7, [7, 1] 2 3|1 6, 6, 0",
+    ch: "E|Am|E|Am|Dm|C|E|Am" }),
+  arrange({ name: "Lullaby Brahms", by: "Johannes Brahms, 1868", bpm: 88, beats: 3, to: 65, styles: ["arp"], sing: ["u", "u", "o"], vow: "ueaeuaioeeaieeeeuieeooeuieoiieiueea",
+    mel: "0 0 [3 3]|5 [. 3] 3|5 . [3 5]|1' 7 [. 6]|6 5 [2 3]|4 2 [2 3]|4 . [2 4]|[7 6] 5 7|1' . [1 1]|1' . [6 4]|5 . [3 1]|4 5 6|5 . [1 1]|1' . [6 4]|5 . [3 1]|4 3 [. 2]|1 . .",
+    ch: "-|C|C|C|C|G|G|G7|C|F|C|G7|C|F|C|G|C" }),
+  arrange({ name: "Mo Li Hua", by: "Lagu rakyat Tiongkok", bpm: 88, to: 65, styles: ["arp"], sing: ["u", "u", "o"], vow: "aoueiaeoiaeiuaoia",
+    mel: "3 [3 5][6 1'][1' 6]|5 [5 6] 5 .|3 [3 5][6 1'][1' 6]|5 [5 6] 5 .|5 5 5 [3 5]|6 6 5 .|3 [2 3] 5 [3 2]|1 [1 2] 1 .|[3 2][1 3] 2 [. 3]|5 [6 1'] 5 .|2 [3 5][2 3][1 6,]|5, . 6, 1|2 [. 3][1 2][1 6,]|5, . . .",
+    ch: "C Am|C|C Am|C|C|F C|C|C|Am G|C|G Am|C Am|G Am|C" }),
+  arrange({ name: "My Bonnie", by: "Lagu rakyat Skotlandia", bpm: 160, beats: 3, to: 72, styles: ["oom"], vow: "aoieoeeoea" + "aoieoeeea" + "aoieoeeoea" + "oiaaoieoi" + "iaiaoiaaoieoii" + "iaiaoiaaoieoi",
+    mel: "0 0 5,|3 2 1|2 1 6,|5, 3, .|. . 5,|3 2 1|1 7, 1|2 . .|. . 5,|3 2 1|2 1 6,|5, 3, .|. . 5,|6, 2 1|7, 6, 7,|1 . .|. . 0|5, . .|1 . .|6, . .|2 . 1|7, 7, 7,|7, 6, 7,|1 . 2|3 . .|5, . .|1 . .|6, . .|2 . 1|7, 7, 7,|7, 6, 7,|1 . .|. . 0",
+    ch: "-|C|F|C|C|C|D|G|G|C|F|C|C|F|G|C|C|C|C|F|F|G|G|C|C|C|C|F|F|G|G|C|C" }),
+  arrange({ name: "O Tannenbaum", by: "Lagu rakyat Jerman", bpm: 96, beats: 3, to: 67, styles: ["hold", "arp"], sing: ["u", "u", "o"], vow: "oaeauoaeauieuiaiee" + "uuiuuoeaiauieeie" + "oaeauoaeauieuiaiee",
+    mel: "0 0 [0 5,]|[1 (. 1)] 1 [. 2]|[3 (. 3)] 3 [. 3]|[2 3] 4 7,|2 1 [0 5]|[5 3] 6 [. 5]|[5 4] 4 [. 4]|[4 2] 5 [. 4]|[4 3] 3 [0 5,]|[1 (. 1)] 1 [. 2]|[3 (. 3)] 3 [. 3]|[2 3] 4 7,|2 1 .",
+    ch: "-|C|C|G|G C C|C F C|G|G|C|C|C|G|G C C" }),
+  arrange({ name: "Sakura Sakura", by: "Lagu rakyat Jepang", bpm: 84, to: 65, styles: ["hold", "arp"], sing: ["u", "u", "o"], vow: "aua" + "aua" + "aoioao" + "iaauiaiaauieou",
+    mel: "6 6 7 .|6 6 7 .|6 7 1' 7|6 [7 6] 4 .|3 1 3 4|3 [3 1] 7, .|6 7 1' 7|6 [7 6] 4 .|3 1 3 4|3 [3 1] 7, .|6 6 7 .|6 6 7 .|3 4 [7 6] 4|3 . . .",
+    ch: "A5 E5|A5 E5|A5|F|Am|Am E5|A5|F|Am|Am E5|A5 E5|A5 E5|A5 F|E5" }),
+  arrange({ name: "Selamat Ulang Tahun", by: "Mildred J. Hill, 1893", bpm: 112, beats: 3, to: 67, styles: ["oom", "arp"], vow: "aieuuaieuuaieaiaieuu",
+    mel: "0 0 [5, (. 5,)]|6, 5, 1|7, . [5, (. 5,)]|6, 5, 2|1 . [5, (. 5,)]|5 3 1|7, 6, [4 (. 4)]|3 1 2|1 . .",
+    ch: "-|C|G|G|C|C|F|C C G|C" }),
+  arrange({ name: "When the Saints Go Marching In", by: "Lagu gospel Amerika", bpm: 168, to: 67, styles: ["oom", "kron"], vow: "oeeieeieeioaiioaiaoueiaueeieoaii",
+    mel: "0 1 3 4|5 . . .|0 1 3 4|5 . . .|0 1 3 4|5 . 3 .|1 . 3 .|2 . . .|0 3 3 2|1 . . 1|3 . 5 5|5 4 . .|0 0 3 4|5 . 3 .|1 . 2 .|1 . . .",
+    ch: "C|C|C|C|C|C|C|G|G|C|C7|F|F|C|G|C" }),
+  { name: "Kanon Pachelbel", by: "Johann Pachelbel, akhir 1600-an", bpm: 126, key: 2, vow: ["u", "o", "a", "a"], parts: KANON },
+  { name: "Row, Row, Row Your Boat", by: "Lagu anak Amerika", bpm: 112, key: 2, vow: Array(4).fill("oooueeoeieeiieiieiieiiiuae"), parts: round(ROW, 6, 12, 2) },
+  arrange({ name: "Ach, du lieber Augustin", by: "Lagu rakyat Austria", bpm: 168, beats: 3, to: 67, styles: ["oom", "oom"], vow: "aueueuiauieaei",
+    mel: "5 [. 6][5 4]|3 1 1|2 5, 5,|3 1 1|5 [. 6][5 4]|3 1 1|2 5, 5,|1 . .|2 5, 5,|3 1 1|2 5, 5,|3 1 1|5 [. 6][5 4]|3 1 1|2 5, 5,|1 . .",
+    ch: "C|C|G|C|C|C|G|C|G|C|G|C|C|C|G|C" }),
+  arrange({ name: "Au Clair de la Lune", by: "Lagu rakyat Prancis", bpm: 116, to: 67, styles: ["hold", "oom"], sing: ["u", "u", "o"], vow: "oeeaueoaieoeaaueeaueuieeao",
+    mel: "1 1 1 2|3 . 2 .|1 3 2 2|1 . . .|1 1 1 2|3 . 2 .|1 3 2 2|1 . . .|2 2 2 2|6, . 6, .|2 1 7, 6,|5, . . .|1 1 1 2|3 . 2 .|1 3 2 2|1 . . .",
+    ch: "C|C G|C G|C|C|C G|C G|C|G|D|G D|G|C|C G|C G|C" }),
+  arrange({ name: "Aura Lee", by: "George R. Poulton, 1861", bpm: 88, to: 67, styles: ["hold"], sing: ["u", "u", "o"], vow: "aeaieieauaieaoaoeieau",
+    mel: "5, 1 7, 1|2 6, 2 .|1 7, 6, 7,|1 . . .|5, 1 7, 1|2 6, 2 .|1 7, 6, 7,|1 . . .|3 3 3 .|3 3 3 .|3 2 1 2|3 . . .|3 3 4 3|2 6, 2 .|1 7, 6, 7,|1 . . .",
+    ch: "C|D|G|C|C|D|G|C|C|Am|C|C|C|D|G|C" }),
+  arrange({ name: "Carol of the Bells", by: "Mykola Leontovych, 1916", bpm: 168, beats: 3, to: 62, styles: ["oom"], vow: "ioio",
+    mel: Array(16).fill("1' [7 1'] 6").concat(Array(8).fill("3' [2' 3'] 1'"), Array(8).fill("1' [7 1'] 6"), "6 . .").join("|"),
+    ch: "Am|Am|Am|Am|Am|Am7|F|Dm|Am|Am7|F|Dm|Am|Am7|F|Dm|C|C|Am|Am|F|F|C|C|Am|Am7|F|Dm|Am|Am7|F|Dm|Am" }),
+  arrange({ name: "Clementine", by: "Percy Montrose, 1884", bpm: 132, beats: 3, to: 67, styles: ["oom", "oom"], vow: "iaeiaaoeaaiooaaieoeieieeaieeie",
+    mel: "0 0 [1 (. 1)]|1 5, [3 (. 3)]|3 1 [1 (. 3)]|5 5 [4 (. 3)]|2 . [2 (. 3)]|4 4 [3 (. 2)]|3 1 [1 (. 3)]|2 5, [7, (. 2)]|1 . .",
+    ch: "-|C|C|C|G|G|C|G|C" }),
+  arrange({ name: "Danau Angsa", by: "Pyotr Ilyich Tchaikovsky, 1876", bpm: 92, to: 72, styles: ["arp", "hold"], sing: ["u", "u", "o"], vow: "uoaaoeuoaiaoau",
+    mel: "3 . [6, 7,][1 2]|3 [. 1] 3 [. 1]|3 [. 6,][1 6,][4, 1]|6, . . 0|3 . [6, 7,][1 2]|3 [. 1] 3 [. 1]|3 [. 6,][1 6,][4, 1]|6, . . .",
+    ch: "Am|Am|Am F|Am|Am|Am|Am F|Am" }),
+  arrange({ name: "Drunken Sailor", by: "Lagu pelaut Irlandia", bpm: 208, to: 65, styles: ["oom", "drum"], vow: "aaieuiaueaioaaieuiaueaioaaieuiaueaioeiieooieiauieieiauieieiauieieiieoi",
+    mel: "6 [6 6] 6 [6 6]|6 2 4 6|5 [5 5] 5 [5 5]|5 1 3 5|6 [6 6] 6 [6 6]|6 7 1' 2'|1' 6 5 3|2 . 2 .|6 . 6 [. 6]|6 2 4 6|5 . 5 [. 5]|5 1 3 5|6 . 6 [. 6]|6 7 1' 2'|1' 6 5 3|2 . 2 .",
+    ch: "Dm|Dm|C|C|Dm|Dm|C|Dm|Dm|Dm|C|C|Dm|Dm|C|Dm" }),
+  arrange({ name: "Für Elise", by: "Ludwig van Beethoven, 1810", bpm: 144, beats: 3, to: 60, styles: ["hold"], sing: ["u", "u", "o"], vow: "uauaoaeo",
+    mel: ["0 0 [3' 2'#]", "6 . [3' 2'#]", "6 [0 7][1' 2']|3' [. 5][4' 3']|2' [. 4][3' 2']|1' [. 3][2' 1']|7 . [3' 2'#]"].map(x => x + "|[3' 2'#][3' 7][2' 1']|6 [0 1][3 6]|7 [0 3][5# 7]|1' [0 3][3' 2'#]|[3' 2'#][3' 7][2' 1']|6 [0 1][3 6]|7 [0 3][1' 7]").join("|") + "|6 . .",
+    ch: ["E", "Am", "Am|C|G|Am|E"].map(x => x + "|E|Am|E|Am|E|Am|E").join("|") + "|Am" }),
+  arrange({ name: "Hänschen Klein", by: "Lagu anak Jerman", bpm: 138, to: 67, styles: ["oom", "kron"], vow: "eeiiaaieieeieeia",
+    mel: "5 3 3 .|4 2 2 .|1 2 3 4|5 5 5 .|5 3 3 .|4 2 2 .|1 3 5 5|1 . . .|2 2 2 2|2 3 4 .|3 3 3 3|3 4 5 .|5 3 3 .|4 2 2 .|1 3 5 5|1 . . .",
+    ch: "C|G|C|C|C|G|C G|C|G|G|C|C|C|G|C G|C" }),
+  arrange({ name: "Home on the Range", by: "Lagu rakyat Amerika", bpm: 144, beats: 3, to: 67, styles: ["oom"], vow: "oieaoeeuaooeeieaaeoeaeoieaieoeiiaaueauieiaoueaoooeaeeeiaeaeoeaeoeioieaieoeiiaaueauieiaoueao",
+    mel: "0 0 5,|5, 1 2|3 . [1 7,]|6, 4 4|4 . [4 4]|5 1 1|1 7, 1|2 . .|. . 5,|5, 1 2|3 . [1 7,]|6, 4 4|4 . [4 4]|3 2 1|7, 1 2|1 . .|. . 0|5 . .|4 3 2|3 . .|. . [5, 5,]|1 1 1|1 7, 1|2 . .|. . 5,|5, 1 2|3 . [1 7,]|6, 4 4|4 . [4 4]|3 2 1|7, 1 2|1 . .|. . 0",
+    ch: "-|C|C|F|F|C|D|G|G|C|C|F|F|C|G|C|C|C|G|C|C|C|D|G|G|C|C|F|F|C|G|C|C" }),
+  arrange({ name: "Jesu, Joy of Man's Desiring", by: "Johann Sebastian Bach, 1723", bpm: 190, beats: 3, to: 65, styles: ["hold", "oom"], sing: ["u", "u", "o"], vow: "aoaeoaaoeaoi",
+    mel: "0 1 2|3 5 4|4 6 5|5 1' 7|1' 5 3|1 2 3|4 5 6|5 4 3|2 3 1|7, 1 2|5, 7, 2|4 3 2|3 1 2|3 5 4|4 6 5|5 1' 7|1' 5 3|1 2 3|2 5 4|3 2 1|5, 1 7,|1 . .",
+    ch: "C|C|F|C|Am|Am|F|C|Dm|G|G|G7|C|C|F|C|Am|Am|G|Am|G|C" }),
+  arrange({ name: "Joy to the World", by: "Lowell Mason, 1839", bpm: 160, to: 65, styles: ["hold", "oom"], vow: "ooueoeouieeieeeiaeeeeiaaaeieaaueaeiaaeauieaeiaaeauieaeeaaeauieai",
+    mel: "1' . 7 [. 6]|5 . . 4|3 . 2 .|1 . . 5|6 . . 6|7 . . 7|1' . . 1'|1' 7 6 5|5 [. 4] 3 1'|1' 7 6 5|5 [. 4] 3 3|3 3 3 [3 4]|5 . . [4 3]|2 2 2 [2 3]|4 . . [3 2]|1 1' . 6|5 [. 4] 3 4|3 . 2 .|1 . . .",
+    ch: "C G|C|C G|C|F|G|C|C|C|C|C|C|C|G|G|C F|C F|C G|C" }),
+  arrange({ name: "Largo dari Simfoni Dunia Baru", by: "Antonín Dvořák, 1893", bpm: 80, to: 65, styles: ["hold"], sing: ["u", "u", "o"], vow: "oioioioueooaoeaoaoea",
+    mel: "3 [. 5] 5 .|3 [. 2] 1 .|2 [. 3] 5 [. 3]|2 . . .|3 [. 5] 5 .|3 [. 2] 1 .|2 [. 3] 2 [. 1]|1 . . .|6 [. 1'] 1' .|7 [. 5] 6 .|6 [. 1'] 7 [. 5]|6 . . .|6 [. 1'] 1' .|7 [. 5] 6 .|6 [. 1'] 7 [. 5]|6 . . .|3 [. 5] 5 .|3 [. 2] 1 .|2 [. 3] 2 [. 1]|1 . . .",
+    ch: "C|C|G|G|C|C|G|C|Am|Em Am|Am Em|Am|Am|Em Am|Am Em|Am|C|C|G|C" }),
+  arrange({ name: "London Bridge", by: "Lagu anak Inggris", bpm: 138, to: 67, styles: ["oom", "kron", "arp"], vow: "oeiioaoaiaoaioaoeiioaoaieaei",
+    mel: "5 [. 6] 5 4|3 4 5 .|2 3 4 .|3 4 5 .|5 [. 6] 5 4|3 4 5 .|2 . 5 .|3 1 . .",
+    ch: "C|C|G|C|C|C|G|C" }),
+  arrange({ name: "Mars Pengantin", by: "Richard Wagner, 1850", bpm: 84, to: 65, styles: ["hold", "oom"], sing: ["u", "u", "o"], vow: "ioeiaoeaeieoaoe",
+    mel: "5, [1 (. 1)] 1 .|5, [2 (. 7,)] 1 .|5, [1 (. 4)] 4 [3 (. 2)]|1 [7, (. 1)] 2 .|5, [1 (. 1)] 1 .|5, [2 (. 7,)] 1 .|5, [1 (. 3)] 5 [3 (. 1)]|6, [2 (. 3)] 1 .",
+    ch: "C|G C|C F|G|C|G C|C|Dm C" }),
+  arrange({ name: "Menuet dalam G", by: "Christian Petzold, sekitar 1725", bpm: 132, beats: 3, to: 65, styles: ["oom", "arp"], vow: "aoaeoaiaoaeoaaoe",
+    mel: "5 [1 2][3 4]|5 1 1|6 [4 5][6 7]|1' 1 1|4 [5 4][3 2]|3 [4 3][2 1]|7, [1 2][3 1]|2 . .|5 [1 2][3 4]|5 1 1|6 [4 5][6 7]|1' 1 1|4 [5 4][3 2]|3 [4 3][2 1]|2 [3 2][1 7,]|1 . .",
+    ch: "C|C|F|C|G|C|G|G|C|C|F|C|G|C|G|C" }),
+  arrange({ name: "Musim Semi", by: "Antonio Vivaldi, 1725", bpm: 152, to: 67, styles: ["oom"], vow: "aaaeoaeaaaeoaeaaeoaoaeaoaaeaeaoeaoa",
+    mel: "0 0 0 1" + "|3 3 3 [2 1]|5 . . [5 4]|3 3 3 [2 1]|5 . . [5 4]|3 [4 5] 4 3|2 . . 1".repeat(2) + "|5 [4 3] 4 5|6 5 . 1|5 [4 3] 4 5|6 5 . 1|6 5 4 3|2 . 1 1|5 [4 3] 4 5|6 5 . 1|5 [4 3] 4 5|6 5 . 1|6 5 4 3|2 . 1 .",
+    ch: "-" + "|C|C|C|C|C G|G".repeat(2) + "|C|F C|C|F C|F C|G C".repeat(2) }),
+  arrange({ name: "Old MacDonald", by: "Lagu anak Amerika", bpm: 152, to: 67, styles: ["oom", "kron"], vow: "oaoaaaieieoaoiaeeaaoeieieoiaaeeaaueiauaueeieaeieeaueeeoaoaaaieieo",
+    mel: "1 1 1 5,|6, 6, 5, .|3 3 2 2|1 . . 5,|1 1 1 5,|6, 6, 5, .|3 3 2 2|1 . . [5, 5,]|1 1 1 [5, 5,]|1 1 1 .|[1 1] 1 [1 1] 1|[1 1][1 1] 1 1|1 1 1 5,|6, 6, 5, .|3 3 2 2|1 . . .",
+    ch: "C|F C|C G|C|C|F C|C G|C|C|C|C|C|C|F C|C G|C" }),
+  arrange({ name: "Pagi", by: "Edvard Grieg, Peer Gynt, 1875", bpm: 144, beats: 3, to: 65, styles: ["hold", "arp", "oom"], sing: ["u", "u", "o"], vow: "aeoaeoaeooaoaaeaeoaeoa",
+    mel: "5 3 2|1 2 3|5 3 2|1 [2 3][2 3]|5 3 5|6 3 6|5 3 2|1 . .",
+    ch: "C|C|C|C|C|Am|C|C" }),
+  arrange({ name: "Raja Gunung", by: "Edvard Grieg, Peer Gynt, 1875", bpm: 132, to: 66, styles: ["oom", "kron", "oom"], vow: "uououououououaouao",
+    mel: "[6, 7,][1 2][3 1] 3|[2# 7,] 2# [2 6,#] 2|[6, 7,][1 2][3 1][3 6]|[5 3][1 3] 5 .|[6, 7,][1 2][3 1] 3|[2# 7,] 2# [2 6,#] 2|[6, 7,][1 2][3 1][3 6]|6 3 6, .",
+    ch: "Am|B A#|Am|C|Am|B A#|Am|Am" }),
+  arrange({ name: "Skip to My Lou", by: "Lagu rakyat Amerika", bpm: 144, to: 67, styles: ["oom", "kron", "arp"], vow: "uuuuoaiuuuuoaiuuuuoaiiuuaiai",
+    mel: "3 . 1 .|[3 3] 3 5 .|2 . 7, .|[2 2] 2 4 .|3 . 1 .|[3 3] 3 5 .|2 [3 4] 3 2|1 . 1 .",
+    ch: "C|C|G|G|C|C|G|C" }),
+  arrange({ name: "Sur le Pont d'Avignon", by: "Lagu rakyat Prancis", bpm: 132, to: 67, styles: ["oom", "arp", "kron"], vow: "ueoaioooieoiaeueoaioooieuaeo",
+    mel: "1 1 1 .|2 2 2 .|3 4 5 1|7, 1 2 5,|1 1 1 .|2 2 2 .|3 4 5 1|2 7, 1 .",
+    ch: "C|G|C|G|C|G|C|G C" }),
+  arrange({ name: "This Old Man", by: "Lagu anak Inggris", bpm: 138, to: 67, styles: ["oom", "kron"], vow: "ioaieaieaiaoaaiaiaaieaoaioaaeoio",
+    mel: "5 3 5 .|5 3 5 .|6 5 4 3|2 3 4 [3 4]|5 1 [1 1] 1|[1 2][3 4] 5 .|5 2 2 4|3 2 1 .",
+    ch: "C|C|F C|G|C|C|G|G C" }),
+  arrange({ name: "Yankee Doodle", by: "Lagu rakyat Amerika", bpm: 200, to: 72, styles: ["oom", "kron"], vow: "aeuueouauaioaouaeeiiaaaoiaaoiaeuueeiuaeuueaiaieuiaeaiieieaeaeiai",
+    mel: "1 1 2 3|1 3 2 5,|1 1 2 3|1 . 7, .|1 1 2 3|4 3 2 1|7, 5, 6, 7,|1 . 1 .|6, [. 7,] 6, 5,|6, 7, 1 .|5, [. 6,] 5, 4,|3, . 5, .|6, [. 7,] 6, 5,|6, 7, 1 6,|5, 1 7, 2|1 . 1 .",
+    ch: "C|C G|C|C G|C|F|G|C|F|F C|C|C|F|F|C G|C" })
+];
+// bar length and the beats before the first bar line, for the songs written out by hand
+for (const [n, m] of Object.entries({ "Rasa Sayange": [4, 1], "Lir-Ilir": [4, 1], "Malam Kudus": [3, 0], "Amazing Grace": [3, 1], "Auld Lang Syne": [4, 1], "Row, Row, Row Your Boat": [3, 0] })) [...INDONESIA, ...DUNIA].find(s => s.name === n).meter = m;
+for (const l of [INDONESIA, DUNIA]) l.sort((a, b) => a.name.localeCompare(b.name, "id"));
+const SETS = [["Indonesia", INDONESIA], ["Dunia", DUNIA]], SONGS = [...INDONESIA, ...DUNIA];
+// Turns written parts, or the raw lines of a MIDI file, into the timed notes that the player reads
+function prepare(s) {
+  s.tracks = (s.parts || s.lines).map((p, i) => {
+    let at = 0, n = 0; const ev = [];
+    if (s.lines) for (const e of p) { ev.push({ ...e, vowel: VOWELS.indexOf(s.vow[i][n++ % s.vow[i].length]) }); at = e.at + e.dur; } else
+    for (const tok of p.trim().split(/\s+/)) {
+      const [note, len] = tok.split("*"), dur = len ? +len : 1;
+      if (note !== "r") {
+        const m = /^([A-G])([#b]?)(\d)$/.exec(note);
+        ev.push({ at, dur, midi: 12 * (+m[3] + 1) + ROOT[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0), vowel: VOWELS.indexOf(s.vow[i][n++ % s.vow[i].length]) });
+      }
+      at += dur;
+    }
+    ev.forEach((e, k) => { e.tied = !!ev[k + 1] && Math.abs(ev[k + 1].at - e.at - e.dur) < 1e-6; });
+    s.len = Math.max(s.len || 0, at);
+    const ms = ev.length ? ev.map(e => e.midi) : [60, 72]; ev.lo = Math.min(...ms) - 1; ev.hi = Math.max(...ms) + 1;
+    return ev;
+  });
+  return s;
+}
+SONGS.forEach(prepare);

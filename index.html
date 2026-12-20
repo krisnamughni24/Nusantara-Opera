@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nusantara Opera</title>
+<meta name="claude:search" content="Mainan musik interaktif: empat satwa Indonesia bergaya chibi membentuk kuartet a cappella bas, tenor, alto, sopran. Tarik satwa untuk bernyanyi, atau putar 86 lagu Indonesia dan dunia dengan not angka empat suara yang berjalan. Ada katalog 71 satwa dan 66 venue, perekam suara, Music Maker untuk menggubah lagu sendiri, serta buka dan simpan MIDI. Singing animals, choir toy, voice synthesizer, numbered notation, composer.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1f5a44">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--sky1:light-dark(#69cbe4,#0c1438);--sky2:light-dark(#fdf3c4,#2f5a74);--orb:light-dark(#ffe27a,#f2f6e6);--halo:light-dark(#ffffff59,#d5e6f026);
+--hill1:light-dark(#8fb9c9,#2a4663);--hill1b:light-dark(#739fb4,#213a56);--hill2:light-dark(#7cc489,#1d4a50);--hill3:light-dark(#4aa765,#143a3f);--ground:light-dark(#2f8a4f,#0f3230);
+--leaf1:light-dark(#2f9a55,#1c5a48);--leaf2:light-dark(#1f7c46,#14463b);--vein:light-dark(#8fdc8e80,#6fc3a055);
+--bam:light-dark(#a5cf57,#6d9a4a);--bam2:light-dark(#6fa23a,#47702f);--bam3:light-dark(#d8ee9a,#9cc571);--cut:light-dark(#f1e6ad,#c9c08a);--note:light-dark(#ffffff,#ffe9a8);
+--deck:light-dark(#0f4c38,#07211f);--key:light-dark(#ffffff21,#ffffff17);--ink:light-dark(#0b3346,#f2faf6);--on:#f5fff8;--sheet:light-dark(#fbf3cf,#0d2b33);--card:light-dark(#ffffff,#1b434b);--rim:light-dark(#2f8a4f,#6fc3a0);--pic:light-dark(#c5e8e0,#3d7a80);--hot:#ff7a4d;--fly:light-dark(#f6ffae00,#f6ffae);--win:light-dark(#54788c,#ffd98a);--haze:light-dark(#ffffff3d,#0a143812);--wood1:light-dark(#d39a5c,#7a4e2b);--wood2:light-dark(#93592c,#3f2614);--seam:light-dark(#b27a41,#5d3a1f);--lamp:light-dark(#fff3c4,#ffe49a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;min-height:540px;background:var(--deck);color:var(--ink);font:500 16px/1.4 Grandstander,"Trebuchet MS",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+main{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--sky1)}
+header{position:absolute;inset:0 0 auto;transition:color .3s;padding:12px 60px 0;text-align:center;pointer-events:none}
+h1{margin:0;font-weight:800;font-size:clamp(24px,7.6vw,32px);line-height:1.05}
+#hint{margin:4px auto 0;max-width:46ch;min-height:2.6em;line-height:1.3;font-size:15px;text-wrap:balance}
+@media(min-width:760px){header{padding:14px 110px 0;text-align:center}h1{font-size:clamp(34px,4.600vw,46px)}#hint{max-width:80ch;min-height:0;font-size:17px}}
+#scene,#stage{position:absolute;inset:0;width:100%;height:100%;display:block}#stage{touch-action:none}
+:root[data-theme=dark] .dim{filter:brightness(.62) saturate(1.15)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dim{filter:brightness(.62) saturate(1.15)}}
+.tools{position:absolute;top:6px;display:flex;flex-direction:column;gap:6px}#made{left:5px}#tools{right:5px}
+.tools button{width:50px;height:54px;padding:4px 0 2px;border:0;border-radius:14px;background:var(--deck);color:var(--on);cursor:pointer;font-size:13px;font-weight:600;line-height:1.15;box-shadow:0 2px 6px #0004;font-variant-numeric:tabular-nums}
+.tools svg{display:block;width:27px;height:27px;margin:0 auto 2px}#place svg{width:42px;border-radius:7px}
+#rec[aria-pressed=true]{background:#b93a22}#rec[aria-pressed=true] svg{animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.45}}
+@media(hover:hover){.tools button:hover{filter:brightness(1.18)}}
+@media(min-width:760px){.tools{top:12px;gap:8px}#made{left:12px}#tools{right:12px}.tools button{width:72px;height:60px;font-size:14px}.tools svg{width:30px;height:30px}#place svg{width:56px}}
+.hall header{color:#fff}
+.singer{cursor:grab;outline:none}.singer:active{cursor:grabbing}
+.singer:focus-visible .ring{stroke:#fff}
+#start{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);min-height:44px;padding:0 24px;border:0;border-radius:22px;background:#b93a22;color:#fff;font-weight:600;font-size:17px;cursor:pointer;white-space:nowrap;box-shadow:0 4px 0 #7d2413}
+#start[hidden]{display:none}
+</style>
+<main>
+  <svg id="scene" aria-hidden="true"></svg>
+  <svg id="stage" aria-label="Empat satwa penyanyi di atas panggung"></svg>
+  <header>
+    <h1>Nusantara Opera</h1>
+    <p id="hint" aria-live="polite"></p>
+  </header>
+  <div id="made" class="tools">
+    <button id="rec" type="button" aria-pressed="false" aria-label="Rekam suara"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5.500" fill="#ff5a44"/></svg><span>Rec</span></button>
+    <button id="maker" type="button" aria-label="Music Maker, gubah lagu sendiri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><path d="M3 6.500h7M14 6.500h3M7 12h4M15 12h6M3 17.500h3M10 17.500h8" stroke-width="3.600"/></svg>Maker</button>
+    <button id="midi" type="button" aria-label="Buka atau simpan MIDI"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="5" width="19" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.800 12v6.500M15.200 12v6.500" stroke="currentColor" stroke-width="1.800"/><path d="M6.800 5h3.800v7.500H6.800zM13.400 5h3.800v7.500h-3.800z" fill="currentColor"/></svg>MIDI</button>
+  </div>
+  <div id="tools" class="tools">
+    <button id="place" type="button" aria-label="Ganti venue"><svg viewBox="0 18 400 235" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>Venue</button>
+    <button id="cast" type="button" aria-label="Ganti satwa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="5.200" cy="11" rx="2.200" ry="2.900"/><ellipse cx="9.500" cy="6" rx="2.200" ry="3"/><ellipse cx="14.500" cy="6" rx="2.200" ry="3"/><ellipse cx="18.800" cy="11" rx="2.200" ry="2.900"/><path d="M12 11c3 0 5.800 3.600 5.800 6.400 0 2-1.500 3.100-3.200 2.900-1-.1-1.700-.4-2.600-.4s-1.600.3-2.600.4c-1.700.2-3.200-.9-3.200-2.900C6.200 14.600 9 11 12 11z"/></svg>Satwa</button>
+    <button id="book" type="button" aria-label="Pilih lagu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.500V5l10.500-2v12.500"/><path d="M9 9l10.500-2"/><ellipse cx="6.300" cy="17.800" rx="2.700" ry="2.300" fill="currentColor"/><ellipse cx="16.800" cy="15.800" rx="2.700" ry="2.300" fill="currentColor"/></svg>Lagu</button>
+  </div>
+  <button id="start" type="button">Nyalakan suara</button>
+</main>
+
+<style>
+/* Names and on/off chips sit in their own row under the stage, each below its singer */
+#names{background:var(--deck);color:var(--on);padding:9px 0 0;transition:background .3s}
+#plates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.plate{display:flex;flex-direction:column;align-items:center;padding:0 1px;text-align:center;line-height:1.12}
+.plate b,.plate i{max-width:100%;text-wrap:balance}
+.plate b{font-weight:600;font-size:14px}.plate i{margin-top:2px;font-size:13px;opacity:.85}
+.plate i u,.cards i u{font-style:normal;text-decoration:none}
+.plate i::after{content:"";display:block;height:6px}
+/* One mixer strip per voice: its name, sound on or off, and beside that its volume */
+.mix{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;column-gap:5px;width:100%;max-width:84px;margin-top:auto;padding:0 2px}
+.mix span{grid-column:1/-1;margin-bottom:3px;font-weight:600;font-size:14px}
+.mix button{position:relative;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#ffffff2b;color:inherit;cursor:pointer;display:grid;place-items:center}
+.mix button::after{content:"";position:absolute;inset:-8px -3px -8px -6px}.mix svg{width:18px;height:18px}
+.mix [aria-pressed=true]{background:#b93a22}.plate:has([aria-pressed=true]) :is(b,i){opacity:.5}
+.mix [aria-pressed=true] .wave,.mix [aria-pressed=false] .off{display:none}
+.line{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:none;cursor:pointer;--p:0%}
+.line::-webkit-slider-runnable-track{height:7px;border-radius:4px;background:linear-gradient(90deg,var(--hot) var(--p),#ffffff4d var(--p))}
+.line::-moz-range-track{height:7px;border-radius:4px;background:linear-gradient(90deg,var(--hot) var(--p),#ffffff4d var(--p))}
+.line::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-6.500px;border-radius:50%;background:#fff}
+.line::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff}
+.mix .line{height:30px;touch-action:none}.mix .line::-webkit-slider-runnable-track{height:5px}.mix .line::-moz-range-track{height:5px}
+.mix .line::-webkit-slider-thumb{width:15px;height:15px;margin-top:-5px}.mix .line::-moz-range-thumb{width:15px;height:15px}
+@media(max-width:345px){.plate b,.plate i{overflow-wrap:anywhere}}
+@media(min-width:760px){.plate b{font-size:17px}.plate i{font-size:15px}.mix{grid-template-columns:32px auto minmax(0,1fr);column-gap:8px;max-width:210px}.mix span{grid-area:1/2;margin:0;font-size:15px}.mix button{grid-area:1/1;width:32px;height:32px}.mix .line::-webkit-slider-thumb{width:18px;height:18px;margin-top:-6.500px}.mix .line::-moz-range-thumb{width:18px;height:18px}}
+</style>
+<div id="names"><div id="plates" role="group" aria-label="Nama penyanyi, suara hidup atau mati, dan volumenya"></div></div>
+
+<style>
+#deck{background:var(--deck);color:var(--on);padding:8px 16px 10px;transition:background .3s}
+#deck>*{max-width:1000px;margin:0 auto}
+#player{display:grid;grid-template-columns:48px minmax(0,1fr) auto;column-gap:12px;align-items:center}
+#go{width:48px;height:48px;border:0;border-radius:50%;background:#b93a22;color:#fff;cursor:pointer;display:grid;place-items:center}
+#go svg{width:25px;height:25px}#go[aria-pressed=true] .play,#go[aria-pressed=false] .pause{display:none}
+#time{font-size:14px;font-variant-numeric:tabular-nums}
+#score{position:relative;height:104px;margin:6px auto 0;overflow:hidden;border-radius:12px;background:#0000003d}
+#score svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#score text{fill:currentColor;font-size:16px;font-weight:600;text-anchor:middle}
+#score .lab{font-size:14px;opacity:.85}
+#score .now{fill:#ffd45e}#score .w{stroke:currentColor;stroke-width:1.400;fill:none}
+@media(max-height:640px){#score{height:26px}}
+#tune{display:flex;align-items:center;gap:8px 20px;font-size:15px}
+#tune label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+#tune label:first-child{flex:1;max-width:340px}
+#tempo{flex:1;width:60px;accent-color:var(--hot);height:44px;margin:0}
+#auto{width:22px;height:22px;accent-color:var(--hot);margin:0;flex:none}
+</style>
+<section id="deck" aria-label="Kendali">
+  <div id="player">
+    <button id="go" type="button" aria-pressed="false" aria-label="Putar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="play" d="M7.500 4.300a1 1 0 0 1 1.500-.9l11.500 7.700a1 1 0 0 1 0 1.700L9 20.500a1 1 0 0 1-1.500-.9z"/><path class="pause" d="M6 4.500h4.200v15H6zM13.800 4.500H18v15h-4.200z"/></svg></button>
+    <input id="seek" class="line" type="range" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu">
+    <span id="time"></span>
+  </div>
+  <div id="score" aria-hidden="true"></div>
+  <div id="tune">
+    <label for="tempo">Tempo <input id="tempo" type="range" min="60" max="150" value="100" step="5"></label>
+    <label for="auto"><input id="auto" type="checkbox" checked> Iringan otomatis</label>
+  </div>
+</section>
+
+<style>
+dialog{width:min(940px,100%);max-width:none;height:min(90%,860px);max-height:none;margin:auto auto 0;padding:0;border:0;border-radius:22px 22px 0 0;background:var(--sheet);color:var(--ink);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#04161499}
+dialog :focus-visible{outline-color:#b93a22}
+.top{display:flex;align-items:center;gap:10px;padding:12px 8px 4px 16px}
+.top h2{flex:1;margin:0;font-weight:800;font-size:24px;line-height:1.1}
+.shut{width:44px;height:44px;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}.shut svg{width:22px;height:22px}
+.find{display:block;width:calc(100% - 32px);margin:4px 16px 8px;height:44px;padding:0 14px;border:2px solid var(--rim);border-radius:14px;background:var(--card);font-size:16px;-webkit-user-select:text;user-select:text}
+.kinds{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;flex:none;scrollbar-width:none}
+.kinds button{flex:none;min-height:44px;padding:0 13px;border:0;border-radius:22px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px}
+.kinds [aria-pressed=true]{background:#b93a22;color:#fff}
+.list{flex:1;overflow-y:auto;padding:0 16px 24px;overscroll-behavior:contain}
+.list h3{margin:10px 0 8px;font-weight:800;font-size:19px;line-height:1.2}.list h3 i{font-weight:500;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.cards button{position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:6px 4px 9px;border:3px solid transparent;border-radius:16px;background:var(--card);cursor:pointer;font-size:14px;line-height:1.15;font-weight:600;content-visibility:auto;contain-intrinsic-size:98px 150px}
+.cards svg{display:block;width:100%;flex:none;height:94px;margin-bottom:6px;border-radius:11px;background:var(--pic)}.cards .mouth{display:none}
+.cards i{display:block;margin-top:2px;font-weight:500;font-size:13px;overflow-wrap:anywhere}
+.cards [aria-current=true]{border-color:#b93a22}
+.cards em{position:absolute;top:5px;left:5px;padding:2px 7px;border-radius:9px;background:#b93a22;color:#fff;font-style:normal;font-size:13px}
+@media(min-width:620px){.cards{grid-template-columns:repeat(auto-fill,minmax(122px,1fr))}}
+.find::placeholder{color:inherit;opacity:.7}
+.list [hidden]{display:none}.none{padding:24px 0;text-align:center}
+.wide{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
+@media(min-width:620px){.wide{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+.wide svg{height:auto}.wide i{font-style:normal}
+.lines{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.lines button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;min-height:58px;padding:8px 14px;text-align:left;font-size:16px;line-height:1.2;contain-intrinsic-size:290px 58px}
+.lines i{font-style:normal;font-size:14px}.lines i::first-letter{text-transform:uppercase}.lines u{grid-area:1/2/3/3;text-decoration:none;font-weight:500;font-size:14px;font-variant-numeric:tabular-nums}
+.pane{flex:1;overflow:auto;padding:4px 16px 24px;overscroll-behavior:contain}.pane p{margin:0 0 12px;max-width:62ch}.pane h3{margin:18px 0 8px;font-weight:800;font-size:19px;line-height:1.2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:4px 18px;border:0;border-radius:23px;background:#b93a22;color:#fff;cursor:pointer;font-weight:600;font-size:16px;line-height:1.15;text-align:center}.btn.soft{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--rim)}.btn:disabled{opacity:.5;cursor:default}.btn[hidden]{display:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.take{padding:12px 14px;margin:0 0 10px;border-radius:16px;background:var(--card)}.take b{display:block;font-weight:600;margin-bottom:8px}.take audio{display:block;width:100%;height:44px;margin-bottom:10px}
+.picks{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px}.picks fieldset{margin:0;padding:0;border:0;min-width:0}.picks legend{padding:0 0 4px;font-size:14px}.picks div{display:flex;gap:4px;flex-wrap:wrap}
+.picks button{min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:14px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px}.picks [aria-pressed=true]{background:#b93a22;color:#fff}
+.roll{display:flex;margin:0 0 12px;border-radius:14px;background:var(--card);overflow:hidden}.roll>svg{flex:none;width:34px}.roll>div{flex:1;overflow-x:auto;overscroll-behavior-x:contain}.roll svg{display:block}.roll text{fill:currentColor;font-size:16px;font-weight:600;text-anchor:middle}
+.roll .cell{cursor:pointer}.named{flex:1 1 200px;height:46px;padding:0 14px;border:2px solid var(--rim);border-radius:14px;background:var(--card);font-size:16px;-webkit-user-select:text;user-select:text}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.btn:focus-within{outline:3px solid #b93a22;outline-offset:2px}
+.role{flex:none;padding:10px 16px 14px;background:var(--card);box-shadow:0 -4px 16px #0003}.role[hidden]{display:none}
+.role p{margin:0 0 8px;font-weight:600;font-size:17px;line-height:1.2}
+.role div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:640px}
+.role button{min-height:52px;padding:4px 2px;border:0;border-radius:14px;background:#b93a22;color:#fff;cursor:pointer;font-weight:600;font-size:16px;line-height:1.15}
+.role button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff}
+.cards [aria-pressed=true]{border-color:#b93a22;box-shadow:0 0 0 2px #b93a22}
+</style>
+<dialog id="cat" aria-labelledby="catTitle"></dialog>
+<dialog id="vcat" aria-labelledby="vcatTitle"></dialog>
+<dialog id="scat" aria-labelledby="scatTitle"></dialog>
+<dialog id="recbox" aria-labelledby="recboxTitle"></dialog>
+<dialog id="makebox" aria-labelledby="makeboxTitle"></dialog>
+<dialog id="midibox" aria-labelledby="midiboxTitle"></dialog>
+
+<script src="satwa.js"></script>
+<script src="venue.js"></script>
+<script src="panggung.js"></script>
+<script src="nusantara.js"></script>
+<script src="lagu.js"></script>
+<script>
+"use strict";
+/* ---------- Voices ---------- */
+// Formant tables per voice type: [frequency Hz], [level dB], [bandwidth Hz], vowels ordered u o a e i
+const VOICES = [
+  { id: "bas", name: "Bas", lo: 40, hi: 62, mid: 48, pan: -.45, vib: [5.1, 20], size: 1.1,
+    F: [[350, 600, 2400, 2675, 2950], [400, 750, 2400, 2600, 2900], [600, 1040, 2250, 2450, 2750], [400, 1620, 2400, 2800, 3100], [250, 1750, 2600, 3050, 3340]],
+    G: [[0, -20, -32, -28, -36], [0, -11, -21, -20, -40], [0, -7, -9, -9, -20], [0, -12, -9, -12, -18], [0, -30, -16, -22, -28]],
+    B: [[40, 80, 100, 120, 120], [40, 80, 100, 120, 120], [60, 70, 110, 120, 130], [40, 80, 100, 120, 120], [60, 90, 100, 120, 120]] },
+  { id: "tenor", name: "Tenor", lo: 48, hi: 69, mid: 57, pan: -.15, vib: [5.5, 28], size: 1.05,
+    F: [[350, 600, 2700, 2900, 3300], [400, 800, 2600, 2800, 3000], [650, 1080, 2650, 2900, 3250], [400, 1700, 2600, 3200, 3580], [290, 1870, 2800, 3250, 3540]],
+    G: [[0, -20, -17, -14, -26], [0, -10, -12, -12, -26], [0, -6, -7, -8, -22], [0, -14, -12, -14, -20], [0, -15, -18, -20, -30]],
+    B: [[40, 60, 100, 120, 120], [40, 80, 100, 120, 120], [80, 90, 120, 130, 140], [70, 80, 100, 120, 120], [40, 90, 100, 120, 120]] },
+  { id: "alto", name: "Alto", lo: 53, hi: 76, mid: 64, pan: .15, vib: [5.6, 28], size: 0.97,
+    F: [[325, 700, 2530, 3500, 4950], [450, 800, 2830, 3500, 4950], [800, 1150, 2800, 3500, 4950], [400, 1600, 2700, 3300, 4950], [350, 1700, 2700, 3700, 4950]],
+    G: [[0, -12, -30, -40, -64], [0, -9, -16, -28, -55], [0, -4, -20, -36, -60], [0, -24, -30, -35, -60], [0, -20, -30, -36, -60]],
+    B: [[50, 60, 170, 180, 200], [70, 80, 100, 130, 135], [80, 90, 120, 130, 140], [60, 80, 120, 150, 200], [50, 100, 120, 150, 200]] },
+  { id: "sopran", name: "Sopran", lo: 60, hi: 81, mid: 70, pan: .45, vib: [5.9, 32], size: 0.95,
+    F: [[325, 700, 2700, 3800, 4950], [450, 800, 2830, 3800, 4950], [800, 1150, 2900, 3900, 4950], [350, 2000, 2800, 3600, 4950], [270, 2140, 2950, 3900, 4950]],
+    G: [[0, -16, -35, -40, -60], [0, -11, -22, -22, -50], [0, -6, -32, -20, -50], [0, -20, -15, -40, -56], [0, -12, -26, -26, -44]],
+    B: [[50, 60, 170, 180, 200], [40, 80, 100, 120, 120], [80, 90, 120, 130, 140], [60, 100, 120, 150, 200], [60, 90, 100, 120, 120]] }
+];
+const LEVEL = [.14, .125, .13, .175];
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+const mix = (a, b, t) => a + (b - a) * t;
+
+// Formants for a continuous vowel position 0..4, with the first formant tuned up to high notes
+function formants(voice, vowel, f0) {
+  const k = Math.min(3, Math.floor(vowel)), t = vowel - k, out = [];
+  for (let j = 0; j < 5; j++) {
+    let f = mix(voice.F[k][j], voice.F[k + 1][j], t);
+    if (j === 0) f = Math.max(f, f0 * 1.03);
+    if (j === 1) f = Math.max(f, out[0].f * 1.25);
+    const bw = mix(voice.B[k][j], voice.B[k + 1][j], t) * (j < 2 ? 1.9 : 1.5);
+    out.push({ f, q: f / bw, g: 10 ** (mix(voice.G[k][j], voice.G[k + 1][j], t) / 20) });
+  }
+  return out;
+}
+const TILT = .45, HARM = 64;
+// Loudness of a note through its formant filters, so every vowel and pitch lands at the same level
+function loudness(bank, f0) {
+  let sum = 0;
+  for (let n = 1; n <= HARM && n * f0 < 6000; n++) {
+    let re = 0, im = 0; const f = n * f0;
+    for (const b of bank) { const x = b.q * (f / b.f - b.f / f), d = 1 + x * x; re += b.g / d; im -= b.g * x / d; }
+    sum += (re * re + im * im) * n ** (-2 * TILT);
+  }
+  return Math.sqrt(sum / 2);
+}
+
+function makeChoir(ctx) {
+  const out = ctx.createGain(), comp = ctx.createDynamicsCompressor(), wet = ctx.createGain(), hall = ctx.createConvolver(), trim = ctx.createGain(), soft = ctx.createWaveShaper();
+  comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = .01; comp.release.value = .2;
+  const len = Math.floor(ctx.sampleRate * 1.9), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c); let lp = 0;
+    for (let i = 0; i < len; i++) { const t = i / len; lp += ((Math.random() * 2 - 1) - lp) * mix(.6, .12, t); d[i] = lp * Math.exp(-5.5 * t) * Math.min(1, i / 400); }
+  }
+  hall.buffer = ir; wet.gain.value = .5;
+  out.connect(comp); out.connect(hall); hall.connect(wet); wet.connect(comp); comp.connect(trim); trim.gain.value = .36; trim.connect(soft); soft.connect(ctx.destination);
+  // Straight through up to .8, then bent so that all four voices at full volume never clip
+  soft.curve = Float32Array.from({ length: 4097 }, (_, k) => { const x = (k / 2048 - 1) * 2, a = Math.abs(x); return a <= .8 ? x : Math.sign(x) * (.8 + .19 * Math.tanh((a - .8) / .19)); });
+  const im = new Float32Array(HARM + 1), re = new Float32Array(HARM + 1);
+  for (let n = 1; n <= HARM; n++) im[n] = n ** -TILT;
+  const wave = ctx.createPeriodicWave(re, im, { disableNormalization: true });
+  const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+  const choir = VOICES.map((v, i) => {
+    const osc = ctx.createOscillator(), vib = ctx.createOscillator(), depth = ctx.createGain(), air = ctx.createBufferSource(), airG = ctx.createGain();
+    const amp = ctx.createGain(), mute = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    osc.setPeriodicWave(wave); osc.frequency.value = hz(v.mid); vib.frequency.value = v.vib[0]; depth.gain.value = 0;
+    vib.connect(depth); depth.connect(osc.detune); air.buffer = nb; air.loop = true; airG.gain.value = .05; air.connect(airG);
+    amp.gain.value = 0; if (pan.pan) pan.pan.value = v.pan;
+    const bank = [0, 1, 2, 3, 4].map(() => { const b = ctx.createBiquadFilter(), g = ctx.createGain(); b.type = "bandpass"; g.gain.value = 0; osc.connect(b); airG.connect(b); b.connect(g); g.connect(amp); return { b, g }; });
+    amp.connect(mute); mute.connect(pan); pan.connect(out);
+    osc.start(); vib.start(); air.start();
+    let on = false;
+    return {
+      // soft: keep the line connected, with only a small dip for the syllable
+      sing(t, midi, vowel, end = null, soft = false) {
+        const f = hz(midi), bk = formants(v, vowel, f), lv = LEVEL[i] / loudness(bk, f);
+        if (on) osc.frequency.setTargetAtTime(f, t, soft ? .035 : .018); else osc.frequency.setValueAtTime(f, t);
+        bank.forEach((n, j) => {
+          const p = bk[j];
+          if (j === 0 && !soft) n.b.frequency.setTargetAtTime(Math.max(260, f), Math.max(0, t - .03), .012);
+          n.b.frequency.setTargetAtTime(p.f, t + (soft ? 0 : .015), .028);
+          n.b.Q.setTargetAtTime(p.q, t, .03); n.g.gain.setTargetAtTime(p.g, t, .03);
+        });
+        if (on && !soft) amp.gain.setTargetAtTime(lv * .22, Math.max(0, t - .035), .012);
+        amp.gain.setTargetAtTime(lv, t + .005, on ? .03 : .045);
+        if (!soft) { depth.gain.setTargetAtTime(v.vib[1] * .2, t, .03); depth.gain.setTargetAtTime(v.vib[1], t + .28, .18); }
+        on = true;
+        if (end !== null) this.rest(end);
+      },
+      rest(t) { amp.gain.setTargetAtTime(0, Math.max(0, t), .05); on = false; },
+      cut(t) { for (const p of [amp.gain, osc.frequency, depth.gain, ...bank.flatMap(n => [n.b.frequency, n.b.Q, n.g.gain])]) p.cancelScheduledValues(t); },
+      level(x) { mute.gain.setTargetAtTime(x, ctx.currentTime, .03); }
+    };
+  });
+  choir.out = soft; // the recorder listens here
+  return choir;
+}
+
+// Writes one song event to a voice; spb is seconds per beat
+function perform(voice, e, t, spb, crisp) {
+  const short = crisp && e.dur <= 1, end = short ? t + e.dur * spb * .72 : e.tied ? null : t + e.dur * spb - .07;
+  voice.sing(t, e.midi, e.vowel, end);
+}
+
+/* ---------- Player state ---------- */
+const $ = id => document.getElementById(id);
+const PICKS = "kwartet-rimba-satwa", find = n => SEMUA.find(a => a.name === n);
+let venue = RIMBA;
+try { venue = SEMUA_VENUE.find(v => v.name === localStorage.getItem("kwartet-rimba-venue")) || RIMBA; } catch (e) {}
+let picks = ["Komodo", "Orangutan Sumatra", "Tarsius (kelompok)", "Jalak Bali"];
+try { const p = JSON.parse(localStorage.getItem(PICKS)); if (Array.isArray(p) && p.length === 4 && p.every(find)) picks = p; } catch (e) {}
+const HINT = "Tarik satwa ke atas untuk bernyanyi, ke samping ganti vokal.";
+let notice = 0; // a short message takes the place of the song title for a moment
+function say(t, ms = 2600) { clearTimeout(notice); $("hint").textContent = t; notice = setTimeout(() => { notice = 0; $("hint").textContent = cur.name + ": " + cur.by; }, ms); }
+// Volume runs 0 to 100 and rests at 75, where a voice sounds as loud as it was mixed
+const LOUD = 75, VOLS = "nusantara-opera-volume", gainOf = s => s.muted ? 0 : Math.pow(s.vol / LOUD, 1.5);
+let vols = []; try { vols = JSON.parse(localStorage.getItem(VOLS)) || []; } catch (e) {}
+const state = VOICES.map((v, i) => ({ who: find(picks[i]), midi: v.lo, vowel: 2, on: false, vol: vols[i] >= 0 && vols[i] <= 100 ? +vols[i] : LOUD, muted: vols[i] === 0, held: null, lean: 0, y: 0, vy: 0, open: 0, vw: 2, lx: 0, queue: [], blink: 2 + Math.random() * 4 }));
+// cur is the chosen song, pos its resting place in beats, song is set only while it plays
+let cur = SONGS.find(s => s.name === "Rasa Sayange"), pos = 0, scrub = false;
+let ctx = null, choir = null, song = null, anchorT = 0, anchorB = 0, next = [0, 0, 0, 0], timer = 0, chord = null;
+
+function wake() {
+  if (!ctx) {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    choir = makeChoir(ctx);
+    state.forEach((s, i) => choir[i].level(gainOf(s)));
+  }
+  if (ctx.state !== "running") ctx.resume().then(() => { $("start").hidden = true; }).catch(() => {}); else $("start").hidden = true;
+}
+// Touch screens only allow sound once a finger lifts, so the first tap answers with a greeting chord
+function greet() {
+  wake(); if (song) return;
+  [48, 55, 64, 72].forEach((m, i) => setTimeout(() => { if (!song && !state[i].held) voiceOn(i, m, 2, false); }, 60 + i * 170));
+  setTimeout(() => { if (!song) state.forEach((s, i) => s.held || voiceOff(i)); }, 1900);
+}
+$("start").onclick = () => { greet(); say(HINT, 5000); };
+const spb = () => 60 / (cur.bpm * $("tempo").value / 100);
+const beatNow = () => anchorB + (ctx.currentTime - anchorT) / song.spb;
+
+function pump() {
+  if (!song) return;
+  const now = ctx.currentTime;
+  song.tracks.forEach((tr, i) => {
+    while (next[i] < tr.length) {
+      const e = tr[next[i]], t = anchorT + (e.at - anchorB) * song.spb;
+      if (t > now + .16) break;
+      next[i]++;
+      if (state[i].held) continue;
+      const crisp = song.crisp && song.crisp[i];
+      perform(choir[i], e, Math.max(t, now + .04), song.spb, crisp);
+      state[i].queue.push({ t, midi: e.midi, vowel: e.vowel, on: true }, { t: t + e.dur * song.spb * (crisp && e.dur <= 1 ? .72 : .93), on: false });
+    }
+  });
+  if (beatNow() > song.len + .5) stopSong();
+}
+function start(from) {
+  wake(); hush(); pos = from;
+  song = cur; song.spb = spb(); anchorB = from; anchorT = ctx.currentTime + .2;
+  song.tracks.forEach((tr, i) => {
+    next[i] = tr.findIndex(e => e.at >= from - 1e-6); if (next[i] < 0) next[i] = tr.length;
+    const e = tr[next[i] - 1]; // a long note already under way is picked up in the middle
+    if (e && !state[i].held && e.at + e.dur > from + .3) { const rest = { ...e, at: from, dur: e.at + e.dur - from }; perform(choir[i], rest, anchorT, song.spb, song.crisp && song.crisp[i]); state[i].queue.push({ t: anchorT, midi: e.midi, vowel: e.vowel, on: true }, { t: anchorT + rest.dur * song.spb * .93, on: false }); }
+  });
+  timer = setInterval(pump, 40); pump();
+  clearTimeout(notice); notice = 0; paintPlayer();
+}
+function pause() { if (!song) return; pos = Math.max(0, Math.min(beatNow(), song.len)); hush(); paintPlayer(); }
+function seekTo(b) { if (song) start(b); else { pos = b; paintPlayer(); } }
+function load(s) { hush(); cur = s; pos = 0; drawScore(); start(0); }
+function hush() {
+  clearInterval(timer); song = null;
+  if (!ctx) return;
+  state.forEach((s, i) => { if (s.held) return; s.queue = []; s.on = false; choir[i].cut(ctx.currentTime); choir[i].rest(ctx.currentTime); });
+}
+function stopSong() { hush(); pos = 0; paintPlayer(); }
+
+/* ---------- Free singing and automatic harmony ---------- */
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const scale = v => { const k = song ? song.key : 0, o = []; for (let m = v.lo; m <= v.hi; m++) if (MAJOR.includes((m - k + 120) % 12)) o.push(m); return o; };
+const TRIADS = [[0, 4, 7, 0], [7, 11, 2, .4], [5, 9, 0, .5], [9, 0, 4, .7], [2, 5, 9, .9], [4, 7, 11, 1.6]];
+function harmonise(lead) {
+  const pc = state[lead].midi % 12; let best = null;
+  for (const tr of TRIADS) {
+    const tones = tr.slice(0, 3); if (!tones.includes(pc)) continue;
+    const opts = VOICES.map((v, i) => {
+      if (state[i].held) return [state[i].midi];
+      const from = state[i].last || v.mid, o = [];
+      for (let m = v.lo + 1; m <= v.hi - 2; m++) if (tones.includes(m % 12)) o.push(m);
+      return o.sort((a, b) => Math.abs(a - from) - Math.abs(b - from)).slice(0, 6);
+    });
+    for (const b of opts[0]) for (const t of opts[1]) for (const a of opts[2]) for (const s of opts[3]) {
+      const n = [b, t, a, s], has = n.map(x => x % 12); let c = tr[3] + (chord === tr ? .3 : 0);
+      if (!has.includes(tones[1])) c += 3; if (!has.includes(tones[0])) c += 2; if (!has.includes(tones[2])) c += .5;
+      if (b % 12 !== tones[0]) c += 1;
+      for (let i = 0; i < 4; i++) {
+        c += Math.abs(n[i] - (state[i].last || VOICES[i].mid)) * .08 + Math.abs(n[i] - VOICES[i].mid) * .05;
+        if (i && n[i] < n[i - 1]) c += 5; if (i && n[i] === n[i - 1]) c += 1.5; if (i > 1 && n[i] - n[i - 1] > 12) c += 2;
+      }
+      if (!best || c < best.c) best = { c, n, tr };
+    }
+  }
+  if (!best) return;
+  chord = best.tr;
+  best.n.forEach((m, i) => { if (!state[i].held && (!state[i].on || state[i].midi !== m)) voiceOn(i, m, i === 0 ? 0 : 1, true); });
+}
+function voiceOn(i, midi, vowel, soft) {
+  const s = state[i], t = ctx.currentTime + .01;
+  choir[i].sing(t, midi, vowel, null, soft && s.on);
+  s.midi = s.last = midi; s.vowel = vowel; s.on = true;
+}
+function voiceOff(i) { state[i].on = false; choir[i].cut(ctx.currentTime); choir[i].rest(ctx.currentTime); }
+
+function drag(i, px, py) {
+  const s = state[i], v = VOICES[i], sc = scale(v), g = geo;
+  const h = Math.min(1, Math.max(0, (g.ground - py - 60 * g.s * v.size) / g.rise));
+  const midi = sc[Math.round(h * (sc.length - 1))];
+  const lean = Math.max(-1, Math.min(1, (px - g.x[i]) / (g.col * .6))), vowel = 2 + lean * 2;
+  s.lean = lean;
+  const moved = !s.on || midi !== s.midi;
+  if (moved || Math.abs(vowel - s.vowel) > .12) voiceOn(i, midi, vowel, true);
+  if (moved && !song && $("auto").checked) harmonise(i);
+}
+function grab(i, id, px, py) {
+  wake(); const s = state[i];
+  choir[i].cut(ctx.currentTime); s.queue = []; s.held = id; if (song) s.on = false;
+  drag(i, px, py);
+}
+function release(i) {
+  const s = state[i]; if (!s.held) return;
+  s.held = null; s.lean = 0;
+  const lead = state.findIndex(x => x.held);
+  if (!song && lead >= 0 && $("auto").checked) return harmonise(lead);
+  if (song || !$("auto").checked) return voiceOff(i);
+  state.forEach((_, k) => voiceOff(k)); chord = null;
+}
+
+/* ---------- Drawing ---------- */
+const svg = $("stage"); let geo = null;
+const PIPE = 560;
+const singer = (v, i) => `<g class="singer" data-i="${i}" tabindex="0" role="slider" aria-label="${v.name}, ${state[i].who.short}. Panah untuk bernyanyi" aria-orientation="vertical" aria-valuemin="${v.lo}" aria-valuemax="${v.hi}" aria-valuenow="${v.lo}"><g class="lift">${pole(venue.pole)}<g class="chibi">${state[i].who.draw()}</g>
+  ${[0, 1].map(() => `<g class="note" fill="var(--note)"><ellipse rx="5.500" ry="4.200" transform="rotate(-20)"/><path d="M3.600 -1V-20Q13 -17 12 -8Q10 -13 6.200 -13V0Z"/></g>`).join("")}</g></g>`;
+
+const leafy = (x, y, s, f, tone) => `<g transform="translate(${x} ${y}) scale(${s * f} ${s})">${[-62, 58, -34, 34, 2].map((a, k) => `<g transform="rotate(${a}) scale(${1 - k * .05})"><path d="M0 0C-24 -40 -22 -96 0 -138C22 -96 24 -40 0 0Z" fill="var(--leaf${k % 2 ? tone : 3 - tone})"/><path d="M0 -4V-122M0 -30L-13 -46M0 -30L13 -46M0 -60L-14 -78M0 -60L14 -78M0 -88L-9 -102M0 -88L9 -102" stroke="var(--vein)" stroke-width="2.500" fill="none"/></g>`).join("")}</g>`;
+const rafflesia = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s} ${s * .62})">${[0, 72, 144, 216, 288].map(a => `<g transform="rotate(${a})"><path d="M0 -10C-30 -18 -30 -52 0 -54C30 -52 30 -18 0 -10Z" fill="#d8432f"/><circle cx="-9" cy="-40" r="4" fill="#ffd9c0"/><circle cx="9" cy="-36" r="3.400" fill="#ffd9c0"/><circle cx="-2" cy="-27" r="3" fill="#ffd9c0"/></g>`).join("")}<circle r="20" fill="#f0714f"/><circle r="13" fill="#6d1a1c"/></g>`;
+
+// The original forest, also used for its card in the venue list
+function forest(W, H, top, id) {
+  const hor = H * .7, r = Math.min(W, H) * .15, big = Math.min(1.5, Math.max(.75, W / 620)), cone = W * .3, cw = Math.max(W * .42, 190), ch = H * .4;
+  const canopy = (y, size, n, fill) => `<path d="M0 ${H}V${y}H${W}V${H}Z" fill="${fill}"/>` + Array.from({ length: n + 1 }, (_, k) => `<circle cx="${k / n * W}" cy="${y + Math.sin(k * 2.3) * size * .35}" r="${size * (.8 + (k * 37 % 50) / 100)}" fill="${fill}"/>`).join("");
+  const flies = Array.from({ length: 14 }, (_, k) => `<circle cx="${(k * .382 % 1) * W}" cy="${H * (.24 + (k * 29 % 50) / 100)}" r="${2 + k % 2}" fill="var(--fly)"/>`).join("");
+  return `<defs><linearGradient id="${id}" x2="0" y2="1"><stop style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#${id})"/>
+  <circle cx="${W * .78}" cy="${top + r * 1.3}" r="${r * 1.45}" fill="var(--halo)"/><circle cx="${W * .78}" cy="${top + r * 1.3}" r="${r}" fill="var(--orb)"/>
+  <path d="M${cone - cw} ${hor}Q${cone - cw * .3} ${hor - ch * .35} ${cone - cw * .1} ${hor - ch}Q${cone} ${hor - ch * .93} ${cone + cw * .1} ${hor - ch}Q${cone + cw * .3} ${hor - ch * .35} ${cone + cw} ${hor}Z" fill="var(--hill1)"/>
+  <path d="M${cone + cw * .02} ${hor - ch * .94}L${cone + cw * .1} ${hor - ch}Q${cone + cw * .3} ${hor - ch * .35} ${cone + cw} ${hor}H${cone + cw * .16}Q${cone + cw * .12} ${hor - ch * .5} ${cone + cw * .02} ${hor - ch * .94}Z" fill="var(--hill1b)"/>
+  ${canopy(hor - H * .02, H * .05, Math.round(W / 46) + 3, "var(--hill2)")}${canopy(hor + H * .07, H * .055, Math.round(W / 54) + 3, "var(--hill3)")}
+  ${leafy(W * -.01, H * .88, big * 1.05, 1, 1)}${leafy(W * 1.01, H * .9, big * 1.15, -1, 1)}${flies}`;
+}
+function layout() {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
+  const strip = W < 760 ? 56 : W < 1200 ? 92 : 0, A = W - strip * 2, col = Math.min(A, 1000) / 4, cx = W / 2, top = document.querySelector("header").offsetHeight + 8; // strip: room for the buttons on either side
+  const plates = $("plates"); const wide = Math.min(W, col * 4 + 44); plates.style.marginLeft = cx - wide / 2 + "px"; plates.style.width = wide + "px"; paintPlates(W);
+  const foot = Math.max(H * .14, 58), ground = H - foot, V = ground / .86, s = Math.min(col / 118, (ground - top) * .38 / 122, 1.6);
+  geo = { W, H, col, ground, s, rise: Math.max(40, ground - 14 * s - top - 128 * s * 1.1), x: [0, 1, 2, 3].map(i => cx + (i - 1.5) * col) };
+  geo.ground -= 14 * s;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const back = $("scene"), y = V * .8; back.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  back.innerHTML = backdrop(venue, W, V, y, Math.min(W / 420, (y - top) / 238, 1.7), "sky", top, cx);
+  svg.innerHTML = VOICES.map(singer).join("") + `<g transform="translate(0 ${H - foot / .14})">${foreground(venue, W, foot / .14)}</g>`;
+  $("start").style.left = cx + "px"; $("start").style.bottom = (foot - 46) / 2 + "px";
+  parts = [...svg.querySelectorAll(".singer")].map((g, i) => {
+    const who = state[i].who;
+    if (!who.fit) { const b = g.querySelector(".chibi").getBBox(); who.fit = Math.min(1, 60 / Math.max(-b.x, b.x + b.width), 134 / -b.y); } // wide or tall animals shrink to fit their pole
+    const q = c => g.querySelector("." + c), m = q("mouth");
+    return { g, fit: who.fit, lift: q("lift"), chibi: q("chibi"), head: q("head"), torso: q("torso"), tail: q("tail"), arms: [...g.querySelectorAll(".arm")], eyes: [...g.querySelectorAll(".eye")], notes: [...g.querySelectorAll(".note")], smile: q("smile"), lick: q("lick"), mouth: m, my: +m.dataset.y, ms: +m.dataset.s, lips: q("lips"), tongue: q("tongue"), up: q("beakU"), low: q("beakL") };
+  });
+}
+let parts = [];
+const MOUTH = [[8, 8], [12, 13], [19, 15], [23, 9], [26, 5.5]]; // u o a e i: half width, half height
+const calm = matchMedia("(prefers-reduced-motion:reduce)");
+let last = 0;
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (ms - last) / 1000 || .016), T = ms / 1000; last = ms;
+  if (!geo) return;
+  const heard = ctx ? ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) : 0, still = calm.matches;
+  state.forEach((s, i) => {
+    const v = VOICES[i], p = parts[i], z = geo.s * v.size;
+    while (s.queue.length && s.queue[0].t <= heard) { const e = s.queue.shift(); s.on = e.on; if (e.on) { s.midi = s.last = e.midi; s.vowel = e.vowel; } }
+    const loud = s.on && !s.muted, rg = song && !s.held ? song.tracks[i] : v, goal = s.on ? .06 + .94 * (s.midi - rg.lo) / (rg.hi - rg.lo) : 0;
+    s.vy += ((goal - s.y) * 260 - s.vy * 24) * dt; s.y += s.vy * dt;
+    s.open += ((loud ? 1 : 0) - s.open) * Math.min(1, dt * (loud ? 22 : 12));
+    s.vw += (s.vowel - s.vw) * Math.min(1, dt * 14); s.lx += (s.lean - s.lx) * Math.min(1, dt * 12);
+    const o = s.open, beat = still ? 0 : Math.sin(T * 1.6 + i * 1.7), sway = still ? 0 : Math.sin(T * 2.4 + i * 1.3) * o, trem = still ? 0 : Math.sin(T * v.vib[0] * 6.28) * o;
+    p.lift.setAttribute("transform", `translate(${geo.x[i]} ${geo.ground - s.y * geo.rise}) scale(${z})`);
+    const sq = Math.max(-.12, Math.min(.12, s.vy * .022));
+    p.chibi.setAttribute("transform", `rotate(${s.lx * 10}) scale(${p.fit * (1 - sq * .7)} ${p.fit * (1 + sq)})`);
+    p.head.setAttribute("transform", `translate(${s.lx * 5} ${beat * 1.2 - o * 3}) rotate(${sway * 4 + s.lx * 5} 0 -40)`);
+    p.torso.setAttribute("transform", `scale(${1 + o * .07 + trem * .008} ${1 + o * .04})`);
+    if (p.tail) p.tail.setAttribute("transform", `rotate(${beat * 4 - o * 6} 8 -10)`);
+    p.arms.forEach(a => { const d = +a.dataset.d; a.setAttribute("transform", `rotate(${-d * (o * (62 + s.y * 40) + sway * 8)} ${d * 22} -32)`); });
+    const k = Math.min(3, Math.floor(s.vw)), f = s.vw - k, rx = mix(MOUTH[k][0], MOUTH[k + 1][0], f) * p.ms, ry = mix(MOUTH[k][1], MOUTH[k + 1][1], f) * p.ms * o, shut = o < .12;
+    if (p.smile) p.smile.style.display = shut ? "" : "none"; if (p.lick) p.lick.style.display = shut ? "" : "none"; p.mouth.style.display = shut ? "none" : "";
+    p.lips.setAttribute("rx", rx); p.lips.setAttribute("ry", Math.max(.8, ry)); p.tongue.setAttribute("rx", rx * .6); p.tongue.setAttribute("ry", ry * .34); p.tongue.setAttribute("cy", p.my + ry * .52);
+    if (p.up) { const w = .75 + rx / 24; p.up.setAttribute("transform", `translate(0 ${-ry * .95})`); p.low.setAttribute("transform", `translate(0 ${ry * .95}) scale(${w} 1)`); }
+    s.blink -= dt; if (s.blink < -.14) s.blink = 2 + Math.random() * 4;
+    const lid = s.blink < 0 ? .1 : s.muted ? .12 : 1;
+    p.eyes.forEach(e => e.setAttribute("transform", `translate(0 ${+e.dataset.y * (1 - lid)}) scale(1 ${lid})`));
+    p.notes.forEach((n, j) => { const q = still ? .4 + j * .2 : (T * .75 + j * .5 + i * .2) % 1, d = j ? 1 : -1; n.setAttribute("transform", `translate(${d * (46 + q * 10) + Math.sin(q * 9) * 3} ${-92 - q * 46}) scale(${.8 + q * .4})`); n.style.opacity = o * Math.sin(q * Math.PI); });
+    const now = Math.round(s.midi); if (p.v !== now) { p.v = now; p.g.setAttribute("aria-valuenow", now); p.g.setAttribute("aria-valuetext", ["C", "Cis", "D", "Es", "E", "F", "Fis", "G", "As", "A", "Bes", "B"][now % 12] + (Math.floor(now / 12) - 1)); }
+  });
+  if (song && !scrub) paintTime(Math.max(0, Math.min(song.len, anchorB + (heard - anchorT) / song.spb)));
+}
+
+/* ---------- Controls ---------- */
+// soft hyphens for Latin names wider than a card or plate on a phone
+const SPLIT = Object.fromEntries(["unappen-dicu-latus", "schleier-macheri", "Macro-cephalon", "musschen-broekii", "spectrum-gurskyae", "depressi-cornis", "Cephalo-pachus", "Trachy-pithecus", "tapanuli-ensis"].map(w => [w.replaceAll("-", ""), w.replaceAll("-", "\u00AD")]));
+// Scientific names: genus and species in italics, "spp." and family names upright
+const latin = a => a.sci.startsWith("Famili") ? `<u>${a.sci}</u>` : a.sci.replace("spp.", "<u>spp.</u>");
+// Soft hyphen at the open syllable nearest the middle of a long word
+const soften = t => t.replace(/[A-Za-z]{10,}/g, w => { if (SPLIT[w]) return SPLIT[w]; let best = 0; for (let k = 3; k < w.length - 2; k++) if (/[aeiouy]/.test(w[k - 1]) && /^([^aeiouy]h?|ng|ny)[aeiouy]/.test(w.slice(k)) && Math.abs(k - w.length / 2) < Math.abs(best - w.length / 2)) best = k; return best ? w.slice(0, best) + "\u00AD" + w.slice(best) : w; });
+$("plates").innerHTML = VOICES.map(v => `<div class="plate"><b></b><i></i><div class="mix"><span>${v.name}</span><button type="button" aria-label="Senyapkan ${v.name}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h3l4 3.500v-11L6 8z" fill="currentColor"/><path class="wave" d="M13 7.500q2 2.500 0 5M15.500 5.500q3.500 4.500 0 9"/><path class="off" d="M13.500 8l4 4m0-4l-4 4"/></svg></button><input class="line" type="range" min="0" max="100" step="1" aria-label="Volume ${v.name}"></div></div>`).join("");
+const strips = [...$("plates").querySelectorAll(".mix")].map(m => ({ off: m.children[1], vol: m.children[2] }));
+function setLevel(i) { // shows and applies one voice's volume and on/off state
+  const s = state[i], { off, vol } = strips[i]; off.setAttribute("aria-pressed", s.muted); vol.value = s.vol; vol.style.setProperty("--p", s.vol + "%"); vol.setAttribute("aria-valuetext", s.vol + "%");
+  if (choir) choir[i].level(gainOf(s)); try { localStorage.setItem(VOLS, JSON.stringify(state.map(s => s.vol))); } catch (e) {}
+}
+strips.forEach(({ off, vol }, i) => {
+  off.onclick = () => { const s = state[i]; s.muted = !s.muted; if (!s.muted && !s.vol) s.vol = LOUD; setLevel(i); };
+  vol.oninput = () => { const s = state[i]; s.vol = +vol.value; s.muted = !s.vol; setLevel(i); };
+  setLevel(i);
+});
+// Long names step down in size before they take a third line
+function paintPlates(W) {
+  [...$("plates").children].forEach((p, i) => {
+    const a = state[i].who, [b, t] = p.children, fit = (el, sizes) => { for (const z of sizes) { el.style.fontSize = z + "px"; if (el.scrollWidth <= el.clientWidth && el.scrollHeight <= z * 1.12 * 2 + (el === t ? 11 : 3)) break; } };
+    b.textContent = soften(W < 760 ? a.short : a.name); t.innerHTML = soften(latin(a));
+    fit(b, W < 760 ? [14, 13, 12] : [17]); fit(t, W < 760 ? [13, 12] : [15]);
+  });
+}
+const clockOf = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+let shown = "";
+function paintTime(b) {
+  const sec = spb(), t = clockOf(b * sec) + " / " + clockOf(cur.len * sec), p = b / cur.len;
+  if (t !== shown) { shown = t; $("time").textContent = t; $("seek").setAttribute("aria-valuetext", t.replace("/", "dari")); }
+  if (!scrub) $("seek").value = p * 1000;
+  $("seek").style.setProperty("--p", p * 100 + "%"); moveScore(b);
+}
+function paintPlayer() {
+  $("go").setAttribute("aria-pressed", !!song); $("go").setAttribute("aria-label", (song ? "Jeda " : "Putar ") + cur.name);
+  if (!notice) $("hint").textContent = cur.name + ": " + cur.by; paintTime(song ? Math.max(pos, beatNow()) : pos);
+}
+$("go").onclick = () => song ? pause() : start(pos >= cur.len - .5 ? 0 : pos);
+$("seek").oninput = e => { scrub = true; paintTime(e.target.value / 1000 * cur.len); };
+$("seek").onchange = e => { scrub = false; seekTo(e.target.value / 1000 * cur.len); };
+
+/* Running not angka for all four voices, one row each, read at the fixed line on the left */
+const BEAT = 46, LINE = 48, ROWS = [3, 2, 1, 0];
+const DIGIT = { 0: [1], 1: [1, 1], 2: [2], 3: [2, 1], 4: [3], 5: [4], 6: [4, 1], 7: [5], 8: [5, 1], 9: [6], 10: [7, -1], 11: [7] };
+let strip = null, marks = [], lit = [];
+function drawScore() {
+  const s = cur, only = $("score").clientHeight < 60, rows = only ? [3] : ROWS, gap = only ? 26 : 25.500, [per, shift] = s.meter || [4, 0], home = s.home === undefined ? 60 + s.key : s.home;
+  let bars = "", ink = ""; marks = [[], [], [], []]; lit = [[], [], [], []];
+  for (let b = shift || per; b < s.len + .01; b += per) bars += `M${b * BEAT - 5} 0V104`;
+  rows.forEach((i, r) => {
+    const y = r * gap + 19, tr = s.tracks[i], doh = i < 2 ? home - 12 : home;
+    let k = 0;
+    for (let b = 0; b < s.len - 1e-6; b++) {
+      while (k < tr.length && tr[k].at + tr[k].dur <= b + 1e-6) k++;
+      const here = []; for (let j = k; j < tr.length && tr[j].at < b + 1 - 1e-6; j++) here.push(tr[j]);
+      const edges = here.flatMap(e => [e.at - b, e.at + e.dur - b]).filter(x => x > 1e-6 && x < 1 - 1e-6), n = edges.some(x => Math.abs(x * 2 - Math.round(x * 2)) > 1e-6) ? 4 : edges.length ? 2 : 1, seen = [];
+      for (let q = 0; q < n; q++) {
+        const at = b + q / n, x = (at * BEAT + 5).toFixed(1), e = here.find(e => e.at <= at + 1e-6 && e.at + e.dur > at + 1e-6), odd = n === 4 && q % 2;
+        if (e && Math.abs(e.at - at) < 1e-6) {
+          const d = e.midi - doh, oct = Math.floor(d / 12), [g, sl] = DIGIT[(d % 12 + 12) % 12];
+          ink += `<text class="n" x="${x}" y="${y}">${g}</text>`; marks[i].push(e); seen.push(q);
+          if (sl) ink += `<path d="M${x - 4} ${sl > 0 ? y : y - 11}l8 ${sl > 0 ? -11 : 11}" class="w"/>`;
+          for (let o = 1; o <= Math.abs(oct); o++) ink += `<circle cx="${x}" cy="${oct > 0 ? y - 13 - (o - 1) * 2.800 : y + 2.200 + (o - 1) * 2.800}" r="1.300"/>`;
+        } else if (!odd) { ink += e ? `<circle cx="${x}" cy="${y - 4}" r="1.500"/>` : `<text x="${x}" y="${y}" opacity=".5">0</text>`; seen.push(q); }
+      }
+      const span = (a, z, up) => `<path d="M${((b + a / n) * BEAT + 1).toFixed(1)} ${y - 16 - up}H${((b + z / n) * BEAT + 9).toFixed(1)}" class="w"/>`;
+      if (n > 1 && here.length) { ink += span(seen[0], seen[seen.length - 1], 0); if (n === 4) for (const h of [0, 2]) if (seen.includes(h + 1)) ink += span(seen.includes(h) ? h : h + 1, h + 1, -2); }
+    }
+  });
+  const w = $("score").clientWidth || 360;
+  $("score").innerHTML = `<svg><g fill="currentColor"><g id="strip"><path d="${bars}" stroke="currentColor" stroke-opacity=".35" stroke-width="1.500"/>${ink}</g></g></svg><svg><rect width="${LINE - 12}" height="104" fill="var(--deck)"/><path d="M${LINE - 10} 0V104" stroke="var(--hot)" stroke-width="2"/>${rows.map((i, r) => `<text class="lab" x="${(LINE - 12) / 2}" y="${r * gap + 18.500}">${"BTAS"[i]}</text>`).join("")}</svg>`;
+  strip = document.getElementById("strip"); const all = [...strip.querySelectorAll(".n")]; let c = 0;
+  rows.forEach(i => { lit[i] = marks[i].map(e => ({ e, el: all[c++], on: false })); }); moveScore(pos);
+}
+function moveScore(b) {
+  if (!strip) return; strip.setAttribute("transform", `translate(${(LINE - b * BEAT).toFixed(1)} 0)`);
+  lit.forEach((l, i) => { const j = song ? l.findIndex(m => m.e.at <= b + .02 && m.e.at + m.e.dur > b + .02) : -1; if (j !== l.now) { if (l[l.now]) l[l.now].el.classList.remove("now"); if (l[j]) l[j].el.classList.add("now"); l.now = j; } });
+}
+$("tempo").oninput = () => { if (song) { const b = beatNow(); anchorT = ctx.currentTime; anchorB = b; song.spb = spb(); } else paintTime(pos); };
+
+const local = e => { const r = svg.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const pointers = new Map();
+svg.addEventListener("pointerdown", e => {
+  if (!geo) return;
+  const g = e.target.closest(".singer"), [x, y] = local(e), i = g ? +g.dataset.i : Math.floor((x - geo.x[0]) / geo.col + .5);
+  if (i < 0 || i > 3 || state[i].held || [...pointers.values()].includes(i)) return;
+  e.preventDefault(); svg.setPointerCapture(e.pointerId); pointers.set(e.pointerId, i); grab(i, "p" + e.pointerId, x, y);
+});
+svg.addEventListener("pointermove", e => { const i = pointers.get(e.pointerId); if (i !== undefined) drag(i, ...local(e)); });
+for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) svg.addEventListener(n, e => {
+  const i = pointers.get(e.pointerId); if (i === undefined) return;
+  pointers.delete(e.pointerId); const silent = ctx.state !== "running"; release(i); if (silent && n === "pointerup") greet();
+});
+
+// Keyboard: arrow keys sing the focused singer while held
+const step = VOICES.map(() => 5);
+svg.addEventListener("keydown", e => {
+  const g = e.target.closest(".singer"), d = { ArrowUp: 1, ArrowDown: -1, ArrowRight: 0, ArrowLeft: 0 }[e.key]; if (!g) return;
+  if (d === undefined) return;
+  e.preventDefault(); const i = +g.dataset.i, n = scale(VOICES[i]).length - 1; step[i] = Math.max(0, Math.min(n, step[i] + d));
+  const px = geo.x[i] + (e.key === "ArrowRight" ? .5 : e.key === "ArrowLeft" ? -.5 : 0) * geo.col * .6, py = geo.ground - 60 * geo.s * VOICES[i].size - step[i] / n * geo.rise;
+  state[i].held ? drag(i, px, py) : grab(i, "key", px, py);
+});
+svg.addEventListener("keyup", e => { const g = e.target.closest(".singer"); if (g && state[+g.dataset.i].held === "key") release(+g.dataset.i); });
+svg.addEventListener("focusout", e => { const g = e.target.closest && e.target.closest(".singer"); if (g && state[+g.dataset.i].held === "key") release(+g.dataset.i); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { state.forEach((s, i) => s.held && release(i)); pause(); } });
+
+/* ---------- Catalogues: singers by kind of animal, venues by region, songs by origin ---------- */
+const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function catalogue(id, { title, ask, about, groups, heading, card, text, grid, pick, every = true, keep = false }) {
+  const box = $(id), all = groups.flatMap(g => g.list), get = c => box.querySelector("." + c); let kind = "", cards = [];
+  box.innerHTML = `<div class="top"><h2 id="${id}Title">${title}</h2><button class="shut" type="button" aria-label="Tutup katalog"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>
+    <input class="find" id="${id}Find" type="search" placeholder="${ask}" aria-label="${ask}" autocomplete="off">
+    <div class="kinds" role="group" aria-label="${about}">${[...(every ? [["", "Semua", all.length]] : []), ...groups.map(g => [g.kind, g.kind, g.list.length])].map(([k, n, c]) => `<button type="button" data-k="${k}" aria-pressed="${!k}">${n} ${c}</button>`).join("")}</div><div class="list"></div>`;
+  const chips = [...get("kinds").children], find = get("find"), list = get("list");
+  function build() {
+    if (cards.length) return;
+    list.innerHTML = groups.map(g => `<section><h3>${heading(g)}</h3><div class="cards ${grid}">${g.list.map((a, n) => `<button type="button">${card(a, g.kind.replace(/ /g, "") + n)}</button>`).join("")}</div></section>`).join("") + `<p class="none" hidden>Tidak ada yang cocok.</p>`;
+    cards = [...list.querySelectorAll(".cards button")].map((b, n) => ({ b, a: all[n], key: norm(text(all[n])) }));
+    cards.forEach(c => c.b.onclick = () => { if (!keep) box.close(); pick(c.a, c.b); });
+  }
+  function filter() {
+    const q = norm(find.value.trim()); let any = false;
+    cards.forEach(c => { c.b.hidden = !((!kind || c.a.kind === kind) && c.key.includes(q)); any = any || !c.b.hidden; });
+    list.querySelectorAll("section").forEach(s => s.hidden = ![...s.querySelectorAll(".cards button")].some(b => !b.hidden));
+    chips.forEach(b => b.setAttribute("aria-pressed", b.dataset.k === kind)); get("none").hidden = any;
+  }
+  chips.forEach(b => b.onclick = () => { kind = b.dataset.k; filter(); list.scrollTop = 0; });
+  find.oninput = filter; get("shut").onclick = () => box.close(); box.onclick = e => { if (e.target === box) box.close(); };
+  return { box, build, get cards() { return cards; }, open(now, only, badge) {
+    build(); kind = only || ""; find.value = ""; filter();
+    cards.forEach(c => { c.b.querySelectorAll("em").forEach(x => x.remove()); c.b.setAttribute("aria-current", c.a === now); const t = badge && badge(c.a); if (t) c.b.insertAdjacentHTML("beforeend", `<em>${t}</em>`); });
+    if (!box.open) box.showModal();
+    const at = (cards.find(c => c.a === now) || cards[0]).b; at.focus({ preventScroll: true }); at.scrollIntoView({ block: "center" });
+  } };
+}
+
+const singers = catalogue("cat", { title: "Pilih satwa", ask: "Cari nama satwa", about: "Jenis satwa", groups: SATWA, grid: "", heading: g => `${g.kind} <i>(${g.latin})</i>`, text: a => a.name + " " + a.sci, pick: askRole, keep: true,
+  card: a => `<svg viewBox="-75 -150 150 160" aria-hidden="true">${a.draw()}</svg>${a.name}<i>${latin(a).replace(/[A-Za-z]{13,}/g, w => SPLIT[w] || w)}</i>` });
+const places = catalogue("vcat", { title: "Pilih venue", ask: "Cari venue, kota, atau negara", about: "Wilayah", groups: VENUES, grid: "wide", heading: g => g.kind, text: v => [v.name, v.place, v.type, v.kind].join(" "), pick: move,
+  card: (v, id) => `<svg viewBox="0 0 400 270" aria-hidden="true">${photo(v, "v" + id)}</svg>${v.name}<i>${v.place}<br>${v.type}</i>` });
+const songs = catalogue("scat", { title: "Pilih lagu", ask: "Cari judul atau asal lagu", about: "Kategori", groups: SETS.map(([kind, list]) => ({ kind, list: list.map(s => Object.assign(s, { kind })) })), every: false, grid: "lines", heading: g => "Lagu " + g.kind, text: s => s.name + " " + s.by, pick: load,
+  card: s => `${s.name}<i>${s.by}</i><u>${clockOf(s.len * 60 / s.bpm)}</u>` });
+
+// Picking an animal asks which voice it should sing; the voices themselves never change
+const role = document.createElement("div"); role.className = "role"; role.hidden = true; singers.box.append(role);
+function askRole(a, card) {
+  singers.cards.forEach(c => c.b.setAttribute("aria-pressed", c.b === card));
+  role.innerHTML = `<p>Pilih ${a.name} sebagai</p><div>${VOICES.map((v, i) => `<button type="button" aria-pressed="${state[i].who === a}">${v.name}</button>`).join("")}</div>`;
+  role.hidden = false; [...role.querySelectorAll("button")].forEach((b, i) => b.onclick = () => { singers.box.close(); choose(a, i); });
+  card.scrollIntoView({ block: "nearest" }); role.querySelector("button").focus({ preventScroll: true });
+}
+$("cast").onclick = () => { role.hidden = true; singers.open(null, "", a => VOICES.filter((_, k) => state[k].who === a).map(v => v.name).join(", ")); singers.cards.forEach(c => c.b.setAttribute("aria-pressed", false)); };
+function choose(a, i) {
+  const s = state[i]; s.who = a; s.vy += 3;
+  try { localStorage.setItem(PICKS, JSON.stringify(state.map(x => x.who.name))); } catch (e) {}
+  layout(); wake(); if (!song) say(a.name + " kini bernyanyi sebagai " + VOICES[i].name.toLowerCase() + ".");
+  if (!song && !s.held) { voiceOn(i, VOICES[i].mid, 2, false); setTimeout(() => { if (!song && !s.held) voiceOff(i); }, 750); } // a short hello in the same voice
+}
+function dress() { // the panel takes its colour from the venue, the Venue button shows its photo
+  document.documentElement.style.setProperty("--deck", `light-dark(${venue.deck},${tint(venue.deck, "#05070f", .45)})`);
+  document.querySelector("main").classList.toggle("hall", !!venue.w);
+  $("place").firstElementChild.innerHTML = photo(venue, "pic");
+}
+function move(v) {
+  venue = v; try { localStorage.setItem("kwartet-rimba-venue", v.name); } catch (e) {}
+  dress(); layout(); if (!song) say(v.name.replace(/ \(.*\)$/, "") + ", " + v.place + ".");
+}
+$("place").onclick = () => places.open(venue);
+$("book").onclick = () => songs.open(cur, cur.kind || "Indonesia");
+dress(); paintPlayer(); setTimeout(() => { singers.build(); places.build(); songs.build(); }, 400);
+
+new ResizeObserver(drawScore).observe($("score"));
+const ro = new ResizeObserver(() => { if (!state.some(s => s.held)) layout(); }); ro.observe(svg);
+layout(); requestAnimationFrame(frame);
+</script>
+<script src="studio.js"></script>
+</body>
+</html>

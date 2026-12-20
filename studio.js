@@ -1,0 +1,198 @@
+"use strict";
+(() => {
+/* The tools on the left: Rec records what is heard, Music Maker writes a tune, MIDI opens and saves .mid files.
+   Runs after the main script and uses its player (load, start, pause, cur, song, ctx, choir, say). */
+let saver = null; // how files are saved; null where a page may not save
+const alone = !(window.claude && claude.use); // outside claude.ai the browser downloads the file itself
+const direct = { save: async ({ filename, data }) => { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([data])); a.href = u; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); } };
+const saving = (alone ? Promise.resolve(direct) : claude.use("downloads").catch(() => null)).then(d => { saver = d; document.querySelectorAll("[data-save]").forEach(b => b.hidden = !d); });
+async function saveFile(filename, data, note) {
+  await saving; if (!saver) return note("Berkas tidak bisa disimpan dari tampilan ini. Coba buka halaman ini di claude.ai.");
+  try { await saver.save({ filename, data }); note("Tersimpan: " + filename); }
+  catch (e) { note(e && e.code === "declined" ? "Penyimpanan dibatalkan." : e && e.code === "rate_limited" ? "Tunggu sebentar, lalu coba lagi." : "Berkas belum tersimpan. Coba lagi."); }
+}
+const safe = t => t.replace(/[^\p{L}\p{N} ._-]+/gu, "").trim().slice(0, 60) || "Nusantara Opera";
+function sheet(id, title, body) {
+  const box = $(id);
+  box.innerHTML = `<div class="top"><h2 id="${id}Title">${title}</h2><button class="shut" type="button" aria-label="Tutup ${title}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div><div class="pane">${body}</div>`;
+  box.querySelector(".shut").onclick = () => box.close(); box.addEventListener("click", e => { if (e.target === box) box.close(); });
+  return box;
+}
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (tag === "button") n.type = "button"; return n; };
+
+/* ---------- Rec ---------- */
+const recbox = sheet("recbox", "Rekaman", `<p id="recnote" role="status"></p><div id="takes"></div><button id="again" class="btn" type="button">Rekam lagi</button>`);
+let tape = null; const takes = [];
+function recorder() {
+  wake(); if (tape) return tape.stop();
+  const type = window.MediaRecorder && ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(t => MediaRecorder.isTypeSupported(t));
+  if (!type) { $("recnote").textContent = "Peramban ini tidak mendukung perekaman suara."; $("again").hidden = true; return recbox.showModal(); }
+  const dest = ctx.createMediaStreamDestination(), parts = [], t0 = Date.now(), name = cur.name;
+  choir.out.connect(dest);
+  const r = tape = new MediaRecorder(dest.stream, { mimeType: type, audioBitsPerSecond: 160000 });
+  const face = $("rec").querySelector("span"), tick = setInterval(() => { const s = (Date.now() - t0) / 1000; face.textContent = clockOf(s); if (s > 600) r.state === "recording" && r.stop(); }, 250);
+  r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+  r.onstop = () => {
+    clearInterval(tick); choir.out.disconnect(dest); tape = null; face.textContent = "Rec"; $("rec").setAttribute("aria-pressed", false); $("rec").setAttribute("aria-label", "Rekam suara"); pause();
+    const blob = new Blob(parts, { type: type.split(";")[0] }); if (!blob.size) return say("Rekaman kosong.");
+    takes.unshift({ blob, url: URL.createObjectURL(blob), name: name + " " + (takes.length + 1), sec: (Date.now() - t0) / 1000, ext: type.includes("mp4") ? "m4a" : "webm" });
+    if (takes.length > 8) URL.revokeObjectURL(takes.pop().url);
+    $("recnote").textContent = "Rekaman hilang jika halaman ditutup, jadi simpan yang kamu suka."; paintTakes(); recbox.showModal();
+  };
+  r.start(1000); face.textContent = "0:00"; $("rec").setAttribute("aria-pressed", true); $("rec").setAttribute("aria-label", "Hentikan rekaman"); say("Merekam. Putar lagu atau nyanyikan sendiri, lalu tekan Rec lagi.", 4000);
+}
+function paintTakes() {
+  $("takes").replaceChildren(...takes.map(t => {
+    const d = el("div", "take"), a = el("audio"), b = el("button", "btn soft", "Simpan rekaman"); d.append(el("b", "", `${t.name} (${clockOf(t.sec)})`));
+    a.controls = true; a.src = t.url; a.onplay = () => pause(); b.dataset.save = ""; b.hidden = !saver; b.onclick = () => saveFile(`${safe(t.name)}.${t.ext}`, t.blob, m => $("recnote").textContent = m); d.append(a, b); return d;
+  }));
+}
+$("rec").onclick = recorder; $("again").onclick = () => { recbox.close(); recorder(); };
+recbox.addEventListener("close", () => recbox.querySelectorAll("audio").forEach(a => a.pause()));
+
+/* ---------- Music Maker ---------- */
+const ROWSET = ["3'", "2'", "1'", "7", "6", "5", "4", "3", "2", "1", "7,", "6,", "5,"], CW = 30, CH = 28, DO = 65;
+const semi = d => DEG[d[0]] + (d[1] === "'" ? 12 : d[1] === "," ? -12 : 0);
+const STYLES = [["oom", "Riang"], ["kron", "Keroncong"], ["arp", "Mengalun"], ["hold", "Paduan suara"], ["drum", "Tifa"]], LENS = [[1, "½"], [2, "1"], [3, "1½"], [4, "2"], [8, "4"]];
+const sample = () => ({ name: "Laguku", bars: 4, beats: 4, bpm: 108, style: "oom", notes: [[0, 2, 5], [2, 2, 7], [4, 2, 5], [6, 2, 2], [8, 2, 3], [10, 2, 4], [12, 4, 5], [16, 2, 6], [18, 2, 4], [20, 2, 5], [22, 2, 7], [24, 4, 8], [28, 4, 9]].map(([s, l, r]) => ({ s, l, r })) });
+const keep = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+const sound = d => d && Array.isArray(d.notes) && d.bars > 0 && d.bars <= 32 && [2, 3, 4].includes(d.beats);
+let draft = keep("nusantara-opera-draf"), shelf = keep("nusantara-opera-lagu"), past = [], len = 2, made = null;
+if (!sound(draft)) draft = sample(); if (!Array.isArray(shelf)) shelf = []; shelf = shelf.filter(sound);
+const makebox = sheet("makebox", "Music Maker", `<p>Ketuk petak untuk menulis melodi sopran, ketuk not untuk menghapusnya. Bas, tenor, dan alto mengiringi sendiri.</p>
+  <div class="picks"><fieldset><legend>Panjang not (ketuk)</legend><div id="lens"></div></fieldset></div>
+  <div class="roll"><svg id="rollkeys" aria-hidden="true"></svg><div id="rollview" tabindex="0" aria-label="Petak melodi, geser ke samping"><svg id="rollgrid"></svg></div></div>
+  <div class="acts"><button id="hear" class="btn" type="button">Dengarkan</button><button id="show" class="btn soft" type="button">Ke panggung</button><button id="undo" class="btn soft" type="button">Urungkan</button><button id="wipe" class="btn soft" type="button">Kosongkan</button></div>
+  <div class="picks"><fieldset><legend>Gaya iringan</legend><div id="styles"></div></fieldset><fieldset><legend>Birama</legend><div id="metre"></div></fieldset><fieldset><legend id="barsof"></legend><div><button id="less" type="button" aria-label="Kurangi satu birama">−</button><button id="more" type="button" aria-label="Tambah satu birama">+</button></div></fieldset></div>
+  <div class="acts"><label class="vh" for="tune-name">Judul lagu</label><input id="tune-name" class="named" maxlength="40" autocomplete="off" placeholder="Judul lagu"><button id="keep" class="btn soft" type="button">Simpan di sini</button></div>
+  <p id="makenote" role="status"></p><div id="shelf"></div>`);
+const steps = () => draft.bars * draft.beats * 2;
+// Picks the chord that covers most of the melody in each half bar, ending at home
+function chordsFor(ev) {
+  const half = draft.beats === 4 ? 2 : draft.beats, n = draft.bars * draft.beats / half, names = Object.keys({ C: 0, G: 0, F: 0, Am: 0, Dm: 0, Em: 0 }), lean = { C: .35, G: .2, F: .2, Am: .1, Dm: .1, Em: 0 }, out = []; let last = "C";
+  for (let k = 0; k < n; k++) {
+    const a = k * half, inside = ev.filter(e => e.at < a + half && e.at + e.dur > a); let best = null;
+    if (inside.length) for (const c of names) {
+      const r = ROOT[c[0]], pcs = QUAL[c.slice(1)].map(x => (x + r) % 12); let w = lean[c] + (c === last ? -.05 : 0) + (k === 0 && c === "C" ? .5 : 0) + (k === n - 1 && c === "C" ? 1.5 : 0);
+      inside.forEach(e => { const d = Math.min(a + half, e.at + e.dur) - Math.max(a, e.at), pc = (e.deg + 24) % 12; w += pcs.includes(pc) ? d * (e.at <= a ? 1.3 : 1) : -d * .7; });
+      if (!best || w > best.w) best = { w, c };
+    }
+    last = best ? best.c : k === n - 1 ? "C" : last; out.push(last);
+  }
+  const per = draft.beats / half, bars = []; for (let b = 0; b < draft.bars; b++) bars.push(out.slice(b * per, b * per + per).join(" ")); return bars.join("|");
+}
+function compose() {
+  const ev = draft.notes.slice().sort((a, b) => a.s - b.s).map(n => ({ at: n.s / 2, dur: n.l / 2, deg: semi(ROWSET[n.r]) })); if (!ev.length) return null;
+  return prepare(arrange({ name: draft.name.trim() || "Laguku", by: "Gubahanmu", bpm: draft.bpm, beats: draft.beats, to: DO, styles: [draft.style], vow: "aoeaiuea", ch: chordsFor(ev), tuned: { ev, len: draft.bars * draft.beats, bad: "" } }));
+}
+function edit(f) { past.push(JSON.stringify(draft)); if (past.length > 60) past.shift(); f(); if (song && song === made) pause(); made = null; paintMaker(); }
+function paintMaker() {
+  const n = steps(), H = ROWSET.length * CH, W = n * CW; keep("nusantara-opera-draf", draft);
+  $("rollkeys").setAttribute("viewBox", `0 0 34 ${H}`); $("rollkeys").setAttribute("height", H);
+  $("rollkeys").innerHTML = ROWSET.map((d, r) => `<text x="17" y="${r * CH + 19.5}">${d[0]}</text>${d[1] ? `<circle cx="17" cy="${r * CH + (d[1] === "'" ? 4.5 : 24)}" r="1.700" fill="currentColor"/>` : ""}`).join("");
+  const g = $("rollgrid"); g.setAttribute("width", W); g.setAttribute("height", H); g.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  g.innerHTML = ROWSET.map((d, r) => `<rect y="${r * CH}" width="${W}" height="${CH}" fill="currentColor" opacity="${d[0] === "1" ? .13 : r % 2 ? .05 : .02}"/>`).join("") + `<path d="${Array.from({ length: n }, (_, k) => k % 2 ? "" : `M${k * CW} 0V${H}`).join("")}" stroke="currentColor" opacity=".16"/><path d="${Array.from({ length: draft.bars }, (_, k) => `M${k * draft.beats * 2 * CW + .5} 0V${H}`).join("")}" stroke="currentColor" stroke-width="2" opacity=".5"/>` +
+    draft.notes.map(x => `<rect x="${x.s * CW + 2}" y="${x.r * CH + 3}" width="${x.l * CW - 4}" height="${CH - 6}" rx="8" fill="#b93a22"/><text x="${x.s * CW + Math.min(x.l * CW, 30) / 2}" y="${x.r * CH + 19.5}" style="fill:#fff">${ROWSET[x.r][0]}</text>`).join("") + `<path id="head" d="M0 0V${H}" stroke="#b93a22" stroke-width="3" visibility="hidden"/><rect class="cell" width="${W}" height="${H}" fill="transparent"/>`;
+  const chips = (id, list, on, f) => $(id).replaceChildren(...list.map(([v, t]) => { const b = el("button", "", t); b.setAttribute("aria-pressed", v === on); b.onclick = () => f(v); return b; }));
+  chips("lens", LENS, len, v => { len = v; paintMaker(); }); chips("styles", STYLES, draft.style, v => edit(() => draft.style = v));
+  chips("metre", [[2, "2/4"], [3, "3/4"], [4, "4/4"]], draft.beats, v => edit(() => { draft.beats = v; trimNotes(); }));
+  $("barsof").textContent = draft.bars + " birama"; $("undo").disabled = !past.length; if (document.activeElement !== $("tune-name")) $("tune-name").value = draft.name;
+  $("shelf").replaceChildren(...(shelf.length ? [el("h3", "", "Lagu tersimpan")] : []), ...shelf.map((d, k) => { const w = el("div", "acts"), a = el("button", "btn soft", d.name), x = el("button", "btn soft", "Hapus"); a.onclick = () => edit(() => draft = JSON.parse(JSON.stringify(d))); x.setAttribute("aria-label", "Hapus " + d.name); x.onclick = () => { shelf.splice(k, 1); keep("nusantara-opera-lagu", shelf); paintMaker(); }; w.append(a, x); return w; }));
+}
+const trimNotes = () => { const n = steps(); draft.notes = draft.notes.filter(x => x.s < n).map(x => ({ ...x, l: Math.min(x.l, n - x.s) })); };
+$("rollgrid").addEventListener("click", e => {
+  const b = $("rollgrid").getBoundingClientRect(), s = Math.floor((e.clientX - b.left) / CW), r = Math.floor((e.clientY - b.top) / CH); if (s < 0 || s >= steps() || !ROWSET[r]) return;
+  const hit = draft.notes.find(x => x.r === r && s >= x.s && s < x.s + x.l);
+  edit(() => {
+    if (hit) return draft.notes.splice(draft.notes.indexOf(hit), 1);
+    const l = Math.min(len, steps() - s); // one voice: a new note shortens or replaces what it meets
+    draft.notes = draft.notes.filter(x => !(x.s >= s && x.s < s + l)).map(x => x.s < s && x.s + x.l > s ? { ...x, l: s - x.s } : x).concat({ s, l, r });
+  });
+  if (!hit) { wake(); if (!song) { voiceOn(3, DO + semi(ROWSET[r]), 2, false); clearTimeout(edit.t); edit.t = setTimeout(() => { if (!song) voiceOff(3); }, 320); } }
+});
+function listen() { if (song && song === made) return pause(); made = compose(); if (!made) return $("makenote").textContent = "Tulis dulu beberapa not."; $("makenote").textContent = ""; load(made); }
+$("hear").onclick = listen; $("show").onclick = () => { made = compose(); if (!made) return $("makenote").textContent = "Tulis dulu beberapa not."; makebox.close(); load(made); };
+$("undo").onclick = () => { if (past.length) { draft = JSON.parse(past.pop()); if (song && song === made) pause(); made = null; paintMaker(); } };
+$("wipe").onclick = () => edit(() => draft.notes = []);
+$("less").onclick = () => draft.bars > 1 && edit(() => { draft.bars--; trimNotes(); }); $("more").onclick = () => draft.bars < 32 && edit(() => draft.bars++);
+$("tune-name").oninput = e => { draft.name = e.target.value; keep("nusantara-opera-draf", draft); };
+$("keep").onclick = () => { draft.name = draft.name.trim() || "Laguku"; const k = shelf.findIndex(d => d.name === draft.name), d = JSON.parse(JSON.stringify(draft)); if (k < 0) shelf.unshift(d); else shelf[k] = d; keep("nusantara-opera-lagu", shelf); paintMaker(); $("makenote").textContent = `"${draft.name}" tersimpan di peramban ini.`; };
+setInterval(() => { if (!makebox.open) return; const on = !!song && song === made, h = $("head"); $("hear").textContent = on ? "Berhenti" : "Dengarkan"; if (!h) return; h.setAttribute("visibility", on ? "visible" : "hidden"); if (on) { const x = Math.max(0, beatNow()) * 2 * CW, v = $("rollview"); h.setAttribute("transform", `translate(${x} 0)`); if (x < v.scrollLeft || x > v.scrollLeft + v.clientWidth - 40) v.scrollLeft = x - 30; } }, 50);
+$("maker").onclick = () => { paintMaker(); makebox.showModal(); };
+
+/* ---------- MIDI ---------- */
+// Reads a standard MIDI file into notes in beats; drums (channel 10) are left out
+function readMidi(buf) {
+  const d = new DataView(buf), u = new Uint8Array(buf); let p = 0; const str = n => String.fromCharCode(...u.subarray(p, p += n)), u32 = () => (p += 4, d.getUint32(p - 4)), u16 = () => (p += 2, d.getUint16(p - 2)), vlq = () => { let v = 0, b; do { b = u[p++]; v = v << 7 | b & 127; } while (b & 128); return v; };
+  if (str(4) !== "MThd") throw Error("bukan MIDI"); const head = u32(), end = p + head; u16(); const count = u16(), div = u16(); p = end; if (div & 0x8000 || !div) throw Error("pembagian waktu");
+  const notes = [], tempos = []; let metre = 4;
+  for (let t = 0; t < count && p + 8 <= u.length; t++) {
+    const id = str(4), size = u32(), stop = Math.min(p + size, u.length); if (id !== "MTrk") { p = stop; t--; continue; }
+    let at = 0, run = 0; const open = {};
+    while (p < stop) {
+      at += vlq(); let b = u[p]; if (b & 128) { p++; if (b < 240) run = b; } else b = run;
+      if (b === 255) { const k = u[p++], n = vlq(); if (k === 81) tempos.push([at / div, 6e7 / (u[p] << 16 | u[p + 1] << 8 | u[p + 2])]); if (k === 88 && !at) metre = u[p] * 4 / 2 ** u[p + 1]; p += n; }
+      else if (b === 240 || b === 247) p += vlq();
+      else if (!b) throw Error("data rusak");
+      else {
+        const kind = b >> 4, ch = b & 15, x = u[p++], y = kind === 12 || kind === 13 ? 0 : u[p++];
+        if (ch === 9 || (kind !== 8 && kind !== 9)) continue; const key = ch * 128 + x, o = open[key];
+        if (o !== undefined) { if (at > o) notes.push({ at: o / div, dur: (at - o) / div, midi: x, src: t * 16 + ch }); delete open[key]; }
+        if (kind === 9 && y) open[key] = at;
+      }
+    }
+    p = stop;
+  }
+  return { notes, bpm: tempos.length ? tempos[0][1] : 120, metre: metre >= 2 && metre <= 12 ? metre : 4 };
+}
+// Four single lines from any texture: top note to the soprano, lowest to the bass, the two most fitting between them
+function toQuartet({ notes, bpm, metre }, name) {
+  const q = x => Math.round(x * 4) / 4; notes = notes.map(n => ({ ...n, at: q(n.at), dur: Math.max(.25, q(n.at + n.dur) - q(n.at)) })); if (!notes.length) throw Error("kosong");
+  const first = Math.floor(Math.min(...notes.map(n => n.at)) / metre) * metre; notes = notes.map(n => ({ ...n, at: n.at - first })).filter(n => n.at < 1200);
+  const parts = [...new Set(notes.map(n => n.src))].map(s => notes.filter(n => n.src === s)), mean = l => l.reduce((a, n) => a + n.midi, 0) / l.length;
+  const lone = l => { l = l.slice().sort((a, b) => a.at - b.at || b.midi - a.midi); const o = []; for (const n of l) { const z = o[o.length - 1]; if (z && z.at === n.at) continue; if (z && z.at + z.dur > n.at) z.dur = n.at - z.at; o.push({ at: n.at, dur: n.dur, midi: n.midi }); } return o; };
+  let lines;
+  if (parts.length === 4) lines = parts.sort((a, b) => mean(a) - mean(b)).map(lone);
+  else {
+    const cuts = [...new Set(notes.flatMap(n => [n.at, n.at + n.dur]))].sort((a, b) => a - b), byStart = notes.slice().sort((a, b) => a.at - b.at); lines = [[], [], [], []]; let live = [], k = 0; const lastOf = [48, 57, 64, 72];
+    for (let c = 0; c < cuts.length - 1; c++) {
+      const a = cuts[c], z = cuts[c + 1]; live = live.filter(n => n.at + n.dur > a); while (k < byStart.length && byStart[k].at <= a) live.push(byStart[k++]);
+      const now = live.slice().sort((x, y) => x.midi - y.midi).filter((n, i, l) => !i || n.midi !== l[i - 1].midi); if (!now.length) continue;
+      const pick = [null, null, null, now[now.length - 1]], rest = now.slice(0, -1); if (rest.length) pick[0] = rest.shift();
+      const near = (l, t) => l.reduce((m, n) => !m || Math.abs(n.midi - t) < Math.abs(m.midi - t) ? n : m, null);
+      if (rest.length) { pick[2] = near(rest, lastOf[2]); rest.splice(rest.indexOf(pick[2]), 1); } if (rest.length) { const below = rest.filter(n => n.midi < pick[2].midi); pick[1] = near(below.length ? below : rest, lastOf[1]); }
+      pick.forEach((n, i) => { if (!n) return; lastOf[i] = n.midi; const l = lines[i], e = l[l.length - 1]; if (e && e.src === n && Math.abs(e.at + e.dur - a) < 1e-6) e.dur += z - a; else l.push({ at: a, dur: z - a, midi: n.midi, src: n }); });
+    }
+    lines.forEach(l => l.forEach(e => delete e.src));
+  }
+  // Move each line by octaves into its singer's range, then fold the strays
+  lines.forEach((l, i) => { if (!l.length) return; const v = VOICES[i], shift = Math.round((v.mid - l.map(n => n.midi).sort((a, b) => a - b)[l.length >> 1]) / 12) * 12; l.forEach(n => { n.midi += shift; while (n.midi > v.hi) n.midi -= 12; while (n.midi < v.lo) n.midi += 12; }); });
+  const hist = Array(12).fill(0); notes.forEach(n => hist[n.midi % 12] += n.dur); const W = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]; let key = 0, top = -1; for (let t = 0; t < 12; t++) { const s = W.reduce((a, w, j) => a + w * hist[(t + j) % 12], 0); if (s > top) { top = s; key = t; } }
+  const s = prepare({ name, by: "Berkas MIDI", bpm: Math.max(40, Math.min(240, Math.round(bpm))), meter: [Math.max(1, Math.round(metre)), 0], home: 60 + key - (key > 7 ? 12 : 0), key, vow: ["u", "o", "a", "aoeai"], lines }); return s;
+}
+function writeMidi(s, tempo) {
+  const DIV = 480, vlq = n => { const o = [n & 127]; while (n >>= 7) o.unshift(n & 127 | 128); return o; }, u32 = n => [n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255], txt = t => [...new TextEncoder().encode(t)];
+  const chunk = ev => { ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]); let at = 0; const o = []; ev.forEach(([t, , d]) => { o.push(...vlq(t - at), ...d); at = t; }); o.push(0, 255, 47, 0); return [77, 84, 114, 107, ...u32(o.length), ...o]; }, title = t => { const b = txt(t).slice(0, 120); return [255, 3, b.length, ...b]; };
+  const us = Math.round(6e7 / tempo), beats = (s.meter || [4])[0], all = [chunk([[0, 0, title(s.name)], [0, 1, [255, 81, 3, us >> 16 & 255, us >> 8 & 255, us & 255]], [0, 2, [255, 88, 4, beats, 2, 24, 8]]])];
+  s.tracks.forEach((tr, i) => { const ev = [[0, 0, title(VOICES[i].name)], [0, 1, [192 + i, 52]], [0, 1, [176 + i, 10, [40, 54, 74, 88][i]]], [0, 1, [176 + i, 7, Math.round(state[i].vol * 1.27)]]]; tr.forEach(e => { const a = Math.round(e.at * DIV); ev.push([a, 3, [144 + i, e.midi, 92]], [Math.max(a + 1, Math.round((e.at + e.dur) * DIV) - 8), 2, [128 + i, e.midi, 0]]); }); all.push(chunk(ev)); });
+  return new Uint8Array([77, 84, 104, 100, 0, 0, 0, 6, 0, 1, 0, all.length, DIV >> 8, DIV & 255, ...all.flat()]);
+}
+// claude.ai saves no .mid files, so there one travels in an uncompressed .zip
+function zip(name, data) {
+  let crc = ~0; for (const b of data) { crc ^= b; for (let k = 0; k < 8; k++) crc = crc >>> 1 ^ (crc & 1 ? 0xEDB88320 : 0); } crc = ~crc >>> 0;
+  const n = new TextEncoder().encode(name), le = (v, c) => Array.from({ length: c }, (_, k) => v >>> k * 8 & 255), now = new Date(), time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, day = now.getFullYear() - 1980 << 9 | now.getMonth() + 1 << 5 | now.getDate();
+  const info = [...le(20, 2), ...le(0x800, 2), ...le(0, 2), ...le(time, 2), ...le(day, 2), ...le(crc, 4), ...le(data.length, 4), ...le(data.length, 4), ...le(n.length, 2), ...le(0, 2)];
+  const local = [0x50, 0x4B, 3, 4, ...info, ...n], central = [0x50, 0x4B, 1, 2, ...le(20, 2), ...info, ...le(0, 2), ...le(0, 2), ...le(0, 2), ...le(0, 4), ...le(0, 4), ...n], at = local.length + data.length;
+  return new Uint8Array([...local, ...data, ...central, 0x50, 0x4B, 5, 6, ...le(0, 4), ...le(1, 2), ...le(1, 2), ...le(central.length, 4), ...le(at, 4), ...le(0, 2)]);
+}
+const midibox = sheet("midibox", "MIDI", `<h3>Buka berkas MIDI</h3><p>Pilih berkas .mid dari perangkatmu. Nadanya dibagi untuk bas, tenor, alto, dan sopran, dan bagian drum dilewati.</p><label class="btn">Pilih berkas<input id="midfile" class="vh" type="file" accept=".mid,.midi,audio/midi,audio/x-midi"></label>
+  <h3>Simpan sebagai MIDI</h3><p id="midnow"></p><button id="midsave" class="btn soft" type="button" data-save hidden>Simpan MIDI</button><p id="midnote" role="status"></p>`);
+$("midi").onclick = () => { $("midnow").textContent = `Lagu saat ini: ${cur.name}.${alone ? "" : " Berkas .mid disimpan di dalam .zip."}`; $("midsave").hidden = !saver; $("midnote").textContent = ""; midibox.showModal(); };
+$("midfile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (f.size > 4e6) return $("midnote").textContent = "Berkas terlalu besar. Batasnya 4 MB.";
+  try { const s = toQuartet(readMidi(await f.arrayBuffer()), f.name.replace(/\.midi?$/i, "").slice(0, 60) || "Lagu MIDI"); midibox.close(); load(s); }
+  catch (err) { $("midnote").textContent = err.message === "kosong" ? "Berkas ini tidak berisi nada selain drum." : "Berkas ini tidak bisa dibaca sebagai MIDI."; }
+};
+$("midsave").onclick = () => { const n = safe(cur.name); const mid = writeMidi(cur, cur.bpm * $("tempo").value / 100); saveFile(...(alone ? [n + ".mid", mid] : [n + ".zip", zip(n + ".mid", mid)]), m => $("midnote").textContent = m); };
+})();
