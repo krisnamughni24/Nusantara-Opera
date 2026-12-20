@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-/* The tools on the left: Rec records what is heard, Music Maker writes a tune, MIDI opens and saves .mid files.
+/* The tools on the left: Rec records the sound or a video of the stage, Music Maker writes a tune, MIDI opens and saves .mid files.
    Runs after the main script and uses its player (load, start, pause, cur, song, ctx, choir, say). */
 let saver = null; // how files are saved; null where a page may not save
 const alone = !(window.claude && claude.use); // outside claude.ai the browser downloads the file itself
@@ -9,7 +9,7 @@ const saving = (alone ? Promise.resolve(direct) : claude.use("downloads").catch(
 async function saveFile(filename, data, note) {
   await saving; if (!saver) return note("Berkas tidak bisa disimpan dari tampilan ini. Coba buka halaman ini di claude.ai.");
   try { await saver.save({ filename, data }); note("Tersimpan: " + filename); }
-  catch (e) { note(e && e.code === "declined" ? "Penyimpanan dibatalkan." : e && e.code === "rate_limited" ? "Tunggu sebentar, lalu coba lagi." : "Berkas belum tersimpan. Coba lagi."); }
+  catch (e) { note(e && e.code === "declined" ? "Penyimpanan dibatalkan." : e && e.code === "rate_limited" ? "Tunggu sebentar, lalu coba lagi." : e && e.code === "host_unavailable" ? "Aplikasi ini belum bisa menyimpan berkas. Buka halaman ini di peramban." : e && e.code === "too_large" ? "Rekaman terlalu besar untuk disimpan. Rekam lebih singkat." : "Berkas belum tersimpan. Coba lagi."); }
 }
 const safe = t => t.replace(/[^\p{L}\p{N} ._-]+/gu, "").trim().slice(0, 60) || "Nusantara Opera";
 function sheet(id, title, body) {
@@ -21,34 +21,85 @@ function sheet(id, title, body) {
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (tag === "button") n.type = "button"; return n; };
 
 /* ---------- Rec ---------- */
-const recbox = sheet("recbox", "Rekaman", `<p id="recnote" role="status"></p><div id="takes"></div><button id="again" class="btn" type="button">Rekam lagi</button>`);
+const ASK = "Pilih yang mau direkam. Video memuat panggung beserta suaranya.";
+const recbox = sheet("recbox", "Rekaman", `<p id="recnote" role="status"></p><div class="duo">
+  <button id="recaudio" class="btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4M7.500 6v12M12 3v18M16.500 7v10M21 10v4"/></svg>Audio saja</button>
+  <button id="recvideo" class="btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 11l7-4v10l-7-4z"/></svg>Video</button></div><div id="takes"></div>`);
+// MP4 and M4A first, since more phones and chat apps play them
+const KINDS = {
+  audio: { max: 600, types: ["audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "audio/webm", "audio/mp4"] },
+  video: { max: 300, types: ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1.42E028,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] }
+};
 let tape = null; const takes = [];
-function recorder() {
-  wake(); if (tape) return tape.stop();
-  const type = window.MediaRecorder && ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(t => MediaRecorder.isTypeSupported(t));
-  if (!type) { $("recnote").textContent = "Peramban ini tidak mendukung perekaman suara."; $("again").hidden = true; return recbox.showModal(); }
-  const dest = ctx.createMediaStreamDestination(), parts = [], t0 = Date.now(), name = cur.name;
-  choir.out.connect(dest);
-  const r = tape = new MediaRecorder(dest.stream, { mimeType: type, audioBitsPerSecond: 160000 });
-  const face = $("rec").querySelector("span"), tick = setInterval(() => { const s = (Date.now() - t0) / 1000; face.textContent = clockOf(s); if (s > 600) r.state === "recording" && r.stop(); }, 250);
+
+// Draws the stage to a canvas: still scenery once, the singers on every frame, then the title
+function filmer() {
+  const z0 = Math.min(1280 / Math.max(geo.W, geo.H), 1080 / Math.min(geo.W, geo.H)), even = n => Math.round(n / 2) * 2;
+  const canvas = el("canvas"), g = canvas.getContext("2d"), still = el("canvas"); canvas.width = even(geo.W * z0); canvas.height = even(geo.H * z0);
+  const probe = el("i"); probe.hidden = true; document.body.append(probe);
+  const night = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme:dark)").matches; };
+  let on = true, key = "", colors = {};
+  const color = n => colors[n] || (probe.style.color = `var(${n})`, colors[n] = getComputedStyle(probe).color);
+  // An SVG drawn as a picture cannot see the page's CSS, so its colours travel with it
+  async function picture(node, w, h) {
+    let s = new XMLSerializer().serializeToString(node); const dim = node.querySelector(".dim"), css = [...new Set(s.match(/--[\w-]+(?=\))/g) || [])].map(n => `${n}:${color(n)}`).join(";");
+    s = s.replace(/light-dark\(([^,()]+),([^()]+)\)/g, night() ? "$2" : "$1").replace("<svg", `<svg width="${w}" height="${h}" style="font-family:'Trebuchet MS',sans-serif;${css}"`).replace(">", `><style>.dim{filter:${dim ? getComputedStyle(dim).filter : "none"}}</style>`);
+    const url = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" }));
+    try { return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("picture")); i.src = url; }); } finally { URL.revokeObjectURL(url); }
+  }
+  function title(z, x0, y0) {
+    const at = $("stage").getBoundingClientRect(); g.textAlign = "center"; g.textBaseline = "middle";
+    [[document.querySelector("h1"), "Nusantara Opera"], [$("hint"), `${cur.name}: ${cur.by}`]].forEach(([node, text]) => {
+      const c = getComputedStyle(node), r = node.getBoundingClientRect(), line = parseFloat(c.lineHeight), words = text.split(" "); g.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; g.fillStyle = c.color;
+      let rows = [text]; const wide = t => g.measureText(t).width;
+      if (wide(text) > r.width) rows = words.slice(1).map((_, k) => [words.slice(0, k + 1).join(" "), words.slice(k + 1).join(" ")]).sort((a, b) => Math.max(...a.map(wide)) - Math.max(...b.map(wide)))[0];
+      rows.forEach((t, k) => { g.setTransform(z, 0, 0, z, x0, y0); g.fillText(t, r.left - at.left + r.width / 2, r.top - at.top + line * (k + .5)); });
+    });
+    g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  async function shot() {
+    const { W, H } = geo, w = canvas.width, h = canvas.height, snug = Math.abs(w * H / (h * W) - 1) < .01, z = Math.min(w / W, h / H), pw = snug ? w : W * z, ph = snug ? h : H * z, x = (w - pw) / 2, y = (h - ph) / 2, deck = getComputedStyle(document.body).backgroundColor, now = [venue.name, W, H, night()].join();
+    if (now !== key) { colors = {}; const back = await picture($("scene"), pw, ph); still.width = w; still.height = h; const s = still.getContext("2d"); s.fillStyle = deck; s.fillRect(0, 0, w, h); s.drawImage(back, x, y, pw, ph); key = now; }
+    const cast = await picture($("stage"), pw, ph);
+    g.drawImage(still, 0, 0); g.drawImage(cast, x, y, pw, ph); title(z, x, y);
+  }
+  async function roll() { while (on) { const t = performance.now(); await shot().catch(() => {}); await new Promise(r => setTimeout(r, Math.max(4, 33 - performance.now() + t))); } }
+  return { canvas, shot, roll, stop() { on = false; probe.remove(); } };
+}
+async function record(kind) {
+  const { types, max } = KINDS[kind], can = window.MediaRecorder ? types.filter(t => MediaRecorder.isTypeSupported(t)) : [], film = kind === "video";
+  const no = () => { $("recnote").textContent = film ? "Peramban ini belum bisa merekam video. Coba Audio saja." : "Peramban ini tidak mendukung perekaman suara."; if (!recbox.open) recbox.showModal(); };
+  wake(); if (!can.length || film && !HTMLCanvasElement.prototype.captureStream) return no();
+  recbox.close(); const dest = ctx.createMediaStreamDestination(), late = ctx.createDelay(1), camera = film ? filmer() : null, parts = [], name = cur.name, face = $("rec").querySelector("span");
+  late.delayTime.value = film ? Math.min(.6, (ctx.outputLatency || ctx.baseLatency || 0) + .03) : 0; // the picture follows what the speaker plays
+  choir.out.connect(late).connect(dest); tape = { stop() {} }; let r = null, type = "", tick = 0, t0 = 0;
+  const end = () => { clearInterval(tick); choir.out.disconnect(late); if (camera) camera.stop(); tape = null; face.textContent = "Rec"; $("rec").setAttribute("aria-pressed", false); $("rec").setAttribute("aria-label", "Rekam audio atau video"); };
+  try {
+    if (camera) { await document.fonts.ready; await camera.shot(); camera.roll(); }
+    const stream = film ? new MediaStream([...camera.canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]) : dest.stream;
+    for (type of can) try { r = new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 160000, videoBitsPerSecond: 3000000 }); r.start(1000); break; } catch (e) { r = null; }
+    if (!r) throw new Error("recorder");
+  } catch (e) { end(); return no(); }
+  t0 = Date.now(); tape = r; tick = setInterval(() => { const s = (Date.now() - t0) / 1000; face.textContent = clockOf(s); if (s > max) r.state === "recording" && r.stop(); }, 250);
   r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
   r.onstop = () => {
-    clearInterval(tick); choir.out.disconnect(dest); tape = null; face.textContent = "Rec"; $("rec").setAttribute("aria-pressed", false); $("rec").setAttribute("aria-label", "Rekam suara"); pause();
+    const sec = (Date.now() - t0) / 1000; end(); pause();
     const blob = new Blob(parts, { type: type.split(";")[0] }); if (!blob.size) return say("Rekaman kosong.");
-    takes.unshift({ blob, url: URL.createObjectURL(blob), name: name + " " + (takes.length + 1), sec: (Date.now() - t0) / 1000, ext: type.includes("mp4") ? "m4a" : "webm" });
+    takes.unshift({ blob, film, url: URL.createObjectURL(blob), name: name + " " + (takes.length + 1), sec, ext: type.includes("mp4") ? (film ? "mp4" : "m4a") : "webm" });
     if (takes.length > 8) URL.revokeObjectURL(takes.pop().url);
     $("recnote").textContent = "Rekaman hilang jika halaman ditutup, jadi simpan yang kamu suka."; paintTakes(); recbox.showModal();
   };
-  r.start(1000); face.textContent = "0:00"; $("rec").setAttribute("aria-pressed", true); $("rec").setAttribute("aria-label", "Hentikan rekaman"); say("Merekam. Putar lagu atau nyanyikan sendiri, lalu tekan Rec lagi.", 4000);
+  face.textContent = "0:00"; $("rec").setAttribute("aria-pressed", true); $("rec").setAttribute("aria-label", "Hentikan rekaman"); say(`Merekam ${film ? "video" : "audio"}. Putar lagu atau nyanyikan sendiri, lalu tekan Rec lagi.`, 4000);
 }
 function paintTakes() {
   $("takes").replaceChildren(...takes.map(t => {
-    const d = el("div", "take"), a = el("audio"), b = el("button", "btn soft", "Simpan rekaman"); d.append(el("b", "", `${t.name} (${clockOf(t.sec)})`));
-    a.controls = true; a.src = t.url; a.onplay = () => pause(); b.dataset.save = ""; b.hidden = !saver; b.onclick = () => saveFile(`${safe(t.name)}.${t.ext}`, t.blob, m => $("recnote").textContent = m); d.append(a, b); return d;
+    const d = el("div", "take"), a = el(t.film ? "video" : "audio"), b = el("button", "btn soft", t.film ? "Simpan video" : "Simpan audio"); d.append(el("b", "", `${t.name} (${clockOf(t.sec)})`));
+    a.controls = true; a.playsInline = true; a.src = t.url; a.onplay = () => pause(); b.dataset.save = ""; b.hidden = !saver; b.onclick = () => saveFile(`${safe(t.name)}.${t.ext}`, t.blob, m => $("recnote").textContent = m); d.append(a, b); return d;
   }));
 }
-$("rec").onclick = recorder; $("again").onclick = () => { recbox.close(); recorder(); };
-recbox.addEventListener("close", () => recbox.querySelectorAll("audio").forEach(a => a.pause()));
+$("rec").onclick = () => { if (tape) return tape.stop(); $("recnote").textContent = ASK; recbox.showModal(); };
+$("recaudio").onclick = () => record("audio"); $("recvideo").onclick = () => record("video");
+recbox.addEventListener("close", () => recbox.querySelectorAll("audio,video").forEach(a => a.pause()));
 
 /* ---------- Music Maker ---------- */
 const ROWSET = ["3'", "2'", "1'", "7", "6", "5", "4", "3", "2", "1", "7,", "6,", "5,"], CW = 30, CH = 28, DO = 65;

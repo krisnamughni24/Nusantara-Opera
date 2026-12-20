@@ -10,8 +10,10 @@ Open `index.html` in a browser. There is nothing to install or build, so any sta
 
 - Drag the singers to make them sing, or pick a song and watch all four follow the score.
 - Choose from 71 animals, each with its scientific name.
-- Choose from 65 stages: 27 concert halls around the world and 38 landmarks, one for every Indonesian province.
-- Set the volume of each voice, record the performance, write your own tune in Music Maker, and import or export MIDI.
+- Choose from 66 stages: 27 concert halls around the world, 38 landmarks (one for every Indonesian province) and the original forest.
+- Pick from 105 songs: 62 Indonesian, with at least one for every province, and 43 from elsewhere.
+- Set the volume of each voice, record the performance as audio only or as a video of the stage, write your own tune in Music Maker, and import or export MIDI.
+- Every list is sorted A to Z within its category.
 
 ## Files
 
@@ -24,8 +26,8 @@ Open `index.html` in a browser. There is nothing to install or build, so any sta
 | `lagu.js` | Songs |
 | `studio.js` | Recording, Music Maker and MIDI |
 | `icon.svg`, `icon-32.png`, `icon-180.png` | Browser tab and home screen icons |
-| `tests/check-songs.js` | Checks every song: `node tests/check-songs.js` |
+| `tests/check-songs.js` | Checks every song and that each province has one: `node tests/check-songs.js` |
 
 ## Songs
 
-Only traditional songs, melodies first published before 1929, and new pieces written for this project are included. The singers use vowels only, so no lyrics are stored.
+Only traditional songs, melodies first published before 1929, and new pieces written for this project are included. Seven provinces with no traditional tune that could be checked (Banten, Kalimantan Timur, Gorontalo and the four newest Papuan provinces) have a new piece, credited as "Gubahan baru". The singers use vowels only, so no lyrics are stored.

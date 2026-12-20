@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nusantara Opera</title>
-<meta name="claude:search" content="Mainan musik interaktif: empat satwa Indonesia bergaya chibi membentuk kuartet a cappella bas, tenor, alto, sopran. Tarik satwa untuk bernyanyi, atau putar 86 lagu Indonesia dan dunia dengan not angka empat suara yang berjalan. Ada katalog 71 satwa dan 66 venue, perekam suara, Music Maker untuk menggubah lagu sendiri, serta buka dan simpan MIDI. Singing animals, choir toy, voice synthesizer, numbered notation, composer.">
+<meta name="claude:search" content="Mainan musik interaktif: empat satwa Indonesia bergaya chibi membentuk kuartet a cappella bas, tenor, alto, sopran. Tarik satwa untuk bernyanyi, atau putar 105 lagu Indonesia dan dunia dengan not angka empat suara yang berjalan. Ada katalog 71 satwa dan 66 venue, perekam audio dan video, Music Maker untuk menggubah lagu sendiri, serta buka dan simpan MIDI. Singing animals, choir toy, voice synthesizer, numbered notation, composer.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -57,7 +57,7 @@ h1{margin:0;font-weight:800;font-size:clamp(24px,7.6vw,32px);line-height:1.05}
     <p id="hint" aria-live="polite"></p>
   </header>
   <div id="made" class="tools">
-    <button id="rec" type="button" aria-pressed="false" aria-label="Rekam suara"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5.500" fill="#ff5a44"/></svg><span>Rec</span></button>
+    <button id="rec" type="button" aria-pressed="false" aria-label="Rekam audio atau video"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5.500" fill="#ff5a44"/></svg><span>Rec</span></button>
     <button id="maker" type="button" aria-label="Music Maker, gubah lagu sendiri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><path d="M3 6.500h7M14 6.500h3M7 12h4M15 12h6M3 17.500h3M10 17.500h8" stroke-width="3.600"/></svg>Maker</button>
     <button id="midi" type="button" aria-label="Buka atau simpan MIDI"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="5" width="19" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.800 12v6.500M15.200 12v6.500" stroke="currentColor" stroke-width="1.800"/><path d="M6.800 5h3.800v7.500H6.800zM13.400 5h3.800v7.500h-3.800z" fill="currentColor"/></svg>MIDI</button>
   </div>
@@ -160,7 +160,8 @@ dialog :focus-visible{outline-color:#b93a22}
 .pane{flex:1;overflow:auto;padding:4px 16px 24px;overscroll-behavior:contain}.pane p{margin:0 0 12px;max-width:62ch}.pane h3{margin:18px 0 8px;font-weight:800;font-size:19px;line-height:1.2}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:4px 18px;border:0;border-radius:23px;background:#b93a22;color:#fff;cursor:pointer;font-weight:600;font-size:16px;line-height:1.15;text-align:center}.btn.soft{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--rim)}.btn:disabled{opacity:.5;cursor:default}.btn[hidden]{display:none}
 .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
-.take{padding:12px 14px;margin:0 0 10px;border-radius:16px;background:var(--card)}.take b{display:block;font-weight:600;margin-bottom:8px}.take audio{display:block;width:100%;height:44px;margin-bottom:10px}
+.take{padding:12px 14px;margin:0 0 10px;border-radius:16px;background:var(--card)}.take b{display:block;font-weight:600;margin-bottom:8px}.take audio,.take video{display:block;width:100%;height:44px;margin-bottom:10px}.take video{height:auto;max-height:56vh;border-radius:12px;background:#000}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;margin:0 0 16px}.duo svg{width:22px;height:22px;flex:none}
 .picks{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px}.picks fieldset{margin:0;padding:0;border:0;min-width:0}.picks legend{padding:0 0 4px;font-size:14px}.picks div{display:flex;gap:4px;flex-wrap:wrap}
 .picks button{min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:14px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px}.picks [aria-pressed=true]{background:#b93a22;color:#fff}
 .roll{display:flex;margin:0 0 12px;border-radius:14px;background:var(--card);overflow:hidden}.roll>svg{flex:none;width:34px}.roll>div{flex:1;overflow-x:auto;overscroll-behavior-x:contain}.roll svg{display:block}.roll text{fill:currentColor;font-size:16px;font-weight:600;text-anchor:middle}
@@ -618,6 +619,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { sta
 /* ---------- Catalogues: singers by kind of animal, venues by region, songs by origin ---------- */
 const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function catalogue(id, { title, ask, about, groups, heading, card, text, grid, pick, every = true, keep = false }) {
+  groups = groups.map(g => ({ ...g, list: g.list.slice().sort((a, b) => a.name.localeCompare(b.name, "id", { sensitivity: "base", numeric: true })) })); // A to Z within each category
   const box = $(id), all = groups.flatMap(g => g.list), get = c => box.querySelector("." + c); let kind = "", cards = [];
   box.innerHTML = `<div class="top"><h2 id="${id}Title">${title}</h2><button class="shut" type="button" aria-label="Tutup katalog"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>
     <input class="find" id="${id}Find" type="search" placeholder="${ask}" aria-label="${ask}" autocomplete="off">
