@@ -31,7 +31,7 @@ button,input{font:inherit;color:inherit}
 <div id="frame">
 <style>
 /* The whole page is one landscape 16:9 frame, scaled to fit the screen and turned on its side on a phone held upright */
-#frame{position:fixed;left:50%;top:50%;width:1024px;height:576px;display:grid;grid-template-columns:minmax(0,1fr) 316px;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;background:var(--deck);transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(var(--k,1));transform-origin:50% 50%}
+#frame{position:fixed;left:50%;top:50%;width:1024px;height:576px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;overflow:hidden;background:var(--deck);transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(var(--k,1));transform-origin:50% 50%}
 main{position:relative;grid-area:1/1;min-height:0;overflow:hidden;background:var(--sky1)}
 header{position:absolute;inset:0 0 auto;transition:color .3s;padding:12px 98px 0;text-align:center;pointer-events:none}
 h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
@@ -80,9 +80,9 @@ h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
 .plate i u,.cards i u{font-style:normal;text-decoration:none}
 .plate i::after{content:"";display:block;height:6px}
 /* One mixer strip per voice: its name, sound on or off, and beside that its volume */
-.mix{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;column-gap:5px;width:100%;max-width:124px;margin-top:auto;padding:0 2px}
-.mix span{grid-column:1/-1;margin-bottom:3px;font-weight:600;font-size:15px}
-.mix button{position:relative;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#ffffff2b;color:inherit;cursor:pointer;display:grid;place-items:center}
+.mix{display:grid;grid-template-columns:32px auto minmax(0,1fr);align-items:center;column-gap:8px;width:100%;max-width:214px;margin-top:auto;padding:0 2px}
+.mix span{grid-area:1/2;font-weight:600;font-size:15px}
+.mix button{grid-area:1/1;position:relative;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:#ffffff2b;color:inherit;cursor:pointer;display:grid;place-items:center}
 .mix button::after{content:"";position:absolute;inset:-8px -3px -8px -6px}.mix svg{width:18px;height:18px}
 .mix [aria-pressed=true]{background:#b93a22}.plate:has([aria-pressed=true]) :is(b,i){opacity:.5}
 .mix [aria-pressed=true] .wave,.mix [aria-pressed=false] .off{display:none}
@@ -97,19 +97,19 @@ h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
 <div id="names"><div id="plates" role="group" aria-label="Nama penyanyi, suara hidup atau mati, dan volumenya"></div></div>
 
 <style>
-#deck{grid-area:1/2/3/3;display:flex;flex-direction:column;justify-content:center;gap:16px;background:var(--deck);color:var(--on);padding:20px 18px;box-shadow:inset 1px 0 0 #ffffff24;transition:background .3s}
-#player{display:grid;grid-template-columns:48px minmax(0,1fr) auto;column-gap:12px;align-items:center}
+#deck{grid-area:3/1;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:28px;row-gap:2px;align-items:center;background:var(--deck);color:var(--on);padding:8px 18px 7px;box-shadow:inset 0 1px 0 #ffffff1f;transition:background .3s}
+#player{grid-area:2/1;display:grid;grid-template-columns:48px minmax(0,1fr) auto;column-gap:12px;align-items:center}
 #go{width:48px;height:48px;border:0;border-radius:50%;background:#b93a22;color:#fff;cursor:pointer;display:grid;place-items:center}
 #go svg{width:25px;height:25px}#go[aria-pressed=true] .play,#go[aria-pressed=false] .pause{display:none}
 #time{font-size:14px;font-variant-numeric:tabular-nums}
-#score{position:relative;flex:none;height:104px;overflow:hidden;border-radius:12px;background:#0000003d}
+#score{grid-area:1/1/2/3;position:relative;height:104px;overflow:hidden;border-radius:12px;background:#0000003d}
 #score svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #score text{fill:currentColor;font-size:16px;font-weight:600;text-anchor:middle}
 #score .lab{font-size:14px;opacity:.85}
 #score .now{fill:#ffd45e}#score .w{stroke:currentColor;stroke-width:1.400;fill:none}
-#tune{display:flex;flex-direction:column;align-items:stretch;gap:0;font-size:15px}
+#tune{grid-area:2/2;display:flex;align-items:center;gap:22px;font-size:15px}
 #tune label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
-#tempo{flex:1;width:60px;accent-color:var(--hot);height:44px;margin:0}
+#tempo{flex:none;width:150px;accent-color:var(--hot);height:44px;margin:0}
 #auto{width:22px;height:22px;accent-color:var(--hot);margin:0;flex:none}
 </style>
 <section id="deck" aria-label="Kendali">
