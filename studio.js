@@ -21,7 +21,7 @@ function sheet(id, title, body) {
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (tag === "button") n.type = "button"; return n; };
 
 /* ---------- Rec ---------- */
-const ASK = "Pilih yang mau direkam. Video memuat panggung beserta suaranya.";
+const ASK = "Pilih yang mau direkam. Video merekam seluruh layar beserta suaranya, tanpa tombol di pojok atas.";
 const recbox = sheet("recbox", "Rekaman", `<p id="recnote" role="status"></p><div class="duo">
   <button id="recaudio" class="btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4M7.500 6v12M12 3v18M16.500 7v10M21 10v4"/></svg>Audio saja</button>
   <button id="recvideo" class="btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 11l7-4v10l-7-4z"/></svg>Video</button></div><div id="takes"></div>`);
@@ -32,36 +32,132 @@ const KINDS = {
 };
 let tape = null; const takes = [];
 
-// Draws the stage to a canvas: still scenery once, the singers on every frame, then the title
+// Films the whole page as it looks on screen, minus the corner buttons, which a viewer cannot press.
+// The still scenery is drawn once; the singers, titles, name row and every control are drawn each frame
+// from the live layout. A canvas never shows the pointer.
 function filmer() {
-  const z0 = Math.min(1280 / Math.max(geo.W, geo.H), 1080 / Math.min(geo.W, geo.H)), even = n => Math.round(n / 2) * 2;
-  const canvas = el("canvas"), g = canvas.getContext("2d"), still = el("canvas"); canvas.width = even(geo.W * z0); canvas.height = even(geo.H * z0);
+  const page = () => document.body.getBoundingClientRect(), P0 = page(), even = n => Math.max(2, Math.round(n / 2) * 2);
+  const z0 = Math.min(1280 / Math.max(P0.width, P0.height), 1080 / Math.min(P0.width, P0.height));
+  const canvas = el("canvas"), g = canvas.getContext("2d"), still = el("canvas"), over = el("canvas"), o = over.getContext("2d");
+  canvas.width = still.width = over.width = even(P0.width * z0); canvas.height = still.height = over.height = even(P0.height * z0);
   const probe = el("i"); probe.hidden = true; document.body.append(probe);
   const night = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme:dark)").matches; };
   let on = true, key = "", colors = {};
   const color = n => colors[n] || (probe.style.color = `var(${n})`, colors[n] = getComputedStyle(probe).color);
   // An SVG drawn as a picture cannot see the page's CSS, so its colours travel with it
-  async function picture(node, w, h) {
+  function picture(node, w, h) {
     let s = new XMLSerializer().serializeToString(node); const dim = node.querySelector(".dim"), css = [...new Set(s.match(/--[\w-]+(?=\))/g) || [])].map(n => `${n}:${color(n)}`).join(";");
     s = s.replace(/light-dark\(([^,()]+),([^()]+)\)/g, night() ? "$2" : "$1").replace("<svg", `<svg width="${w}" height="${h}" style="font-family:'Trebuchet MS',sans-serif;${css}"`).replace(">", `><style>.dim{filter:${dim ? getComputedStyle(dim).filter : "none"}}</style>`);
     const url = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" }));
-    try { return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("picture")); i.src = url; }); } finally { URL.revokeObjectURL(url); }
+    return new Promise((ok, no) => { const i = new Image(); i.onload = () => { URL.revokeObjectURL(url); ok(i); }; i.onerror = () => { URL.revokeObjectURL(url); no(new Error("picture")); }; i.src = url; });
   }
-  function title(z, x0, y0) {
-    const at = $("stage").getBoundingClientRect(); g.textAlign = "center"; g.textBaseline = "middle";
+  const font = c => `${c.fontStyle} ${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+  const clear = v => !v || v === "transparent" || /^rgba\(.*,\s*0\)$/.test(v);
+  const ink = (v, s) => /^currentcolor$/i.test(v) ? s.color : v;
+  const round = (r, c) => { const v = c.borderTopLeftRadius || "0"; return Math.min(r.width / 2, r.height / 2, v.endsWith("%") ? parseFloat(v) / 100 * Math.min(r.width, r.height) : parseFloat(v) || 0); };
+  const box = (x, y, w, h, q) => { o.beginPath(); if (o.roundRect && q) o.roundRect(x, y, w, h, q); else o.rect(x, y, w, h); };
+
+  // Text goes down word by word where the page laid it out, so wrapping and centring match the screen.
+  // A word broken over lines is shared out by width, with a hyphen where a soft hyphen broke it.
+  function words(t, c, a) {
+    o.font = font(c); o.fillStyle = c.color; o.globalAlpha = a; o.textAlign = "left"; o.textBaseline = "alphabetic";
+    const range = document.createRange(), wide = s => o.measureText(s.replace(/\u00AD/g, "")).width;
+    const put = (s, x, r) => { const m = o.measureText(s), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent; o.fillText(s, x, up === undefined ? r.top + r.height * .78 : r.top + (r.height - up - down) / 2 + up); };
+    for (const m of t.data.matchAll(/\S+/g)) {
+      range.setStart(t, m.index); range.setEnd(t, m.index + m[0].length); const lines = [], w = m[0]; let at = 0;
+      for (const r of range.getClientRects()) if (r.width) { const l = lines.find(l => Math.abs(l.r.top - r.top) < 2); if (!l) lines.push({ r, x: r.left, end: r.right }); else { l.x = Math.min(l.x, r.left); l.end = Math.max(l.end, r.right); } }
+      lines.forEach((l, i) => {
+        let k = w.length, best = Infinity; const last = i === lines.length - 1;
+        if (!last) for (let j = at + 1; j < w.length; j++) { const d = Math.abs(wide(w.slice(at, j)) + (w[j - 1] === "\u00AD" ? wide("-") : 0) - (l.end - l.x)); if (d < best) { best = d; k = j; } }
+        put(w.slice(at, k).replace(/\u00AD$/, last ? "" : "-").replace(/\u00AD/g, ""), l.x, l.r); at = k;
+      });
+    }
+  }
+  function slider(n, c, r, a) { // the page's own sliders, and the browser's plain one used for tempo
+    const p = Math.min(1, Math.max(0, (n.value - n.min) / (n.max - n.min) || 0)), own = n.classList.contains("line"), small = !!n.closest(".mix");
+    const th = own ? (small ? 5 : 7) : 7, d = own ? (small ? (innerWidth >= 760 ? 18 : 15) : 20) : 16, hot = own || clear(c.accentColor) ? color("--hot") : c.accentColor;
+    const y = r.top + r.height / 2, x = r.left + d / 2 + p * (r.width - d);
+    o.globalAlpha = a; box(r.left, y - th / 2, r.width, th, th / 2);
+    if (own) { o.fillStyle = "#ffffff4d"; o.fill(); } else { o.fillStyle = "#3b3b3b"; o.fill(); o.strokeStyle = "#858585"; o.lineWidth = 1; o.stroke(); }
+    o.fillStyle = hot; box(r.left, y - th / 2, own ? p * r.width : x - r.left, th, th / 2); o.fill();
+    o.fillStyle = own ? "#fff" : hot; o.beginPath(); o.arc(x, y, d / 2, 0, 7); o.fill();
+  }
+  function tick(n, c, r, a) {
+    const s = Math.min(r.width, r.height), x = r.left + (r.width - s) / 2, y = r.top + (r.height - s) / 2, hot = clear(c.accentColor) ? color("--hot") : c.accentColor;
+    o.globalAlpha = a; box(x, y, s, s, 2.5);
+    if (!n.checked) { o.fillStyle = "#3b3b3b"; o.fill(); o.strokeStyle = "#858585"; o.lineWidth = 1; return o.stroke(); }
+    o.fillStyle = hot; o.fill(); o.strokeStyle = "#333"; o.lineWidth = s * .14; o.lineCap = "butt"; o.lineJoin = "miter";
+    o.beginPath(); o.moveTo(x + s * .2, y + s * .5); o.lineTo(x + s * .4, y + s * .7); o.lineTo(x + s * .8, y + s * .3); o.stroke();
+  }
+
+  // Icons and the running score are drawn as vectors; the score only draws the notes in view
+  const paths = new WeakMap(), spots = new WeakMap();
+  function vectors(svg, r, a) {
+    const vb = svg.viewBox && svg.viewBox.baseVal, m = vb && vb.width ? Math.min(r.width / vb.width, r.height / vb.height) : 1;
+    o.save(); o.translate(r.left + (vb && vb.width ? (r.width - vb.width * m) / 2 - vb.x * m : 0), r.top + (vb && vb.height ? (r.height - vb.height * m) / 2 - vb.y * m : 0)); o.scale(m, m);
+    for (const k of svg.children) shape(k, a, r.width / m);
+    o.restore();
+  }
+  function shape(n, a, view) {
+    const s = getComputedStyle(n), t = n.tagName; if (s.display === "none" || s.visibility === "hidden") return; a *= +s.opacity; if (!a) return;
+    o.save(); const list = n.transform && n.transform.baseVal; let dx = 0;
+    if (list) for (let i = 0; i < list.numberOfItems; i++) { const q = list.getItem(i).matrix; o.transform(q.a, q.b, q.c, q.d, q.e, q.f); dx += q.e; }
+    if (t === "g") {
+      let kids = [...n.children];
+      if (kids.length > 80) { // a long strip of notes: keep what sits in the window
+        let seen = spots.get(n); // a path running the strip's whole length (the bar lines) has no single place and is always kept
+        if (!seen || seen.length !== kids.length) spots.set(n, seen = kids.map(k => /V/.test(k.getAttribute("d") || "") ? NaN : parseFloat(k.getAttribute("x") || k.getAttribute("cx") || (/^M\s*(-?[\d.]+)/.exec(k.getAttribute("d") || "") || [])[1])));
+        kids = kids.filter((k, i) => !(seen[i] + dx > -30 && seen[i] + dx < view + 30) ? isNaN(seen[i]) : true);
+      }
+      kids.forEach(k => shape(k, a, view));
+    } else if (t === "text") {
+      o.font = font(s); o.textAlign = s.textAnchor === "middle" ? "center" : s.textAnchor === "end" ? "right" : "left"; o.textBaseline = "alphabetic";
+      const fill = ink(s.fill, s); if (fill !== "none") { o.globalAlpha = a * +s.fillOpacity; o.fillStyle = fill; o.fillText(n.textContent, parseFloat(n.getAttribute("x")) || 0, parseFloat(n.getAttribute("y")) || 0); }
+    } else {
+      let p = null; const num = k => parseFloat(n.getAttribute(k)) || 0;
+      if (t === "path") { const d = n.getAttribute("d") || "", c = paths.get(n); if (c && c.d === d) p = c.p; else paths.set(n, { d, p: p = new Path2D(d) }); }
+      else if (t === "circle" || t === "ellipse") { p = new Path2D(); p.ellipse(num("cx"), num("cy"), num(t === "circle" ? "r" : "rx"), num(t === "circle" ? "r" : "ry"), 0, 0, 7); }
+      else if (t === "rect") { p = new Path2D(); p.rect(num("x"), num("y"), num("width"), num("height")); }
+      if (p) {
+        const fill = ink(s.fill, s), line = ink(s.stroke, s);
+        if (fill !== "none") { o.globalAlpha = a * +s.fillOpacity; o.fillStyle = fill; o.fill(p); }
+        if (line !== "none") { o.globalAlpha = a * +s.strokeOpacity; o.strokeStyle = line; o.lineWidth = parseFloat(s.strokeWidth) || 1; o.lineCap = s.strokeLinecap; o.lineJoin = s.strokeLinejoin; o.stroke(p); }
+      }
+    }
+    o.restore();
+  }
+  // Boxes, text, sliders and icons, in page order
+  function paint(n, a) {
+    const c = getComputedStyle(n); if (c.display === "none" || c.visibility === "hidden") return; a *= +c.opacity; if (!a) return;
+    const r = n.getBoundingClientRect();
+    if (n.tagName !== "INPUT" && r.width && r.height && !clear(c.backgroundColor)) { o.globalAlpha = a; o.fillStyle = c.backgroundColor; box(r.left, r.top, r.width, r.height, round(r, c)); o.fill(); }
+    if (n instanceof SVGSVGElement) return vectors(n, r, a);
+    if (n.tagName === "INPUT") return n.type === "checkbox" ? tick(n, c, r, a) : n.type === "range" ? slider(n, c, r, a) : 0;
+    const cut = c.overflow !== "visible"; if (cut) { o.save(); box(r.left, r.top, r.width, r.height, round(r, c)); o.clip(); }
+    for (const k of n.childNodes) if (k.nodeType === 3) words(k, c, a); else if (k.nodeType === 1) paint(k, a);
+    if (cut) o.restore();
+  }
+  function heads() { // the title, and the song line in place of any passing tip
+    o.textAlign = "center"; o.textBaseline = "middle"; o.globalAlpha = 1;
     [[document.querySelector("h1"), "Nusantara Opera"], [$("hint"), `${cur.name}: ${cur.by}`]].forEach(([node, text]) => {
-      const c = getComputedStyle(node), r = node.getBoundingClientRect(), line = parseFloat(c.lineHeight), words = text.split(" "); g.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; g.fillStyle = c.color;
-      let rows = [text]; const wide = t => g.measureText(t).width;
-      if (wide(text) > r.width) rows = words.slice(1).map((_, k) => [words.slice(0, k + 1).join(" "), words.slice(k + 1).join(" ")]).sort((a, b) => Math.max(...a.map(wide)) - Math.max(...b.map(wide)))[0];
-      rows.forEach((t, k) => { g.setTransform(z, 0, 0, z, x0, y0); g.fillText(t, r.left - at.left + r.width / 2, r.top - at.top + line * (k + .5)); });
+      const c = getComputedStyle(node), r = node.getBoundingClientRect(), line = parseFloat(c.lineHeight), bits = text.split(" "); o.font = font(c); o.fillStyle = c.color;
+      let rows = [text]; const wide = t => o.measureText(t).width;
+      if (wide(text) > r.width) rows = bits.slice(1).map((_, k) => [bits.slice(0, k + 1).join(" "), bits.slice(k + 1).join(" ")]).sort((a, b) => Math.max(...a.map(wide)) - Math.max(...b.map(wide)))[0];
+      rows.forEach((t, k) => o.fillText(t, r.left + r.width / 2, r.top + line * (k + .5)));
     });
-    g.setTransform(1, 0, 0, 1, 0, 0);
   }
   async function shot() {
-    const { W, H } = geo, w = canvas.width, h = canvas.height, snug = Math.abs(w * H / (h * W) - 1) < .01, z = Math.min(w / W, h / H), pw = snug ? w : W * z, ph = snug ? h : H * z, x = (w - pw) / 2, y = (h - ph) / 2, deck = getComputedStyle(document.body).backgroundColor, now = [venue.name, W, H, night()].join();
-    if (now !== key) { colors = {}; const back = await picture($("scene"), pw, ph); still.width = w; still.height = h; const s = still.getContext("2d"); s.fillStyle = deck; s.fillRect(0, 0, w, h); s.drawImage(back, x, y, pw, ph); key = now; }
-    const cast = await picture($("stage"), pw, ph);
-    g.drawImage(still, 0, 0); g.drawImage(cast, x, y, pw, ph); title(z, x, y);
+    const P = page(), W = P.width, H = P.height, w = canvas.width, h = canvas.height, snug = Math.abs(w * H / (h * W) - 1) < .01, z = Math.min(w / W, h / H);
+    const zx = snug ? w / W : z, zy = snug ? h / H : z, base = [zx, 0, 0, zy, (snug ? 0 : (w - W * z) / 2) - P.left * zx, (snug ? 0 : (h - H * z) / 2) - P.top * zy];
+    const S = $("stage").getBoundingClientRect(), now = [venue.name, W, H, S.left, S.top, S.width, S.height, night()].join();
+    const cast = picture($("stage"), S.width * zx, S.height * zy);
+    o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, w, h); o.setTransform(...base); heads(); paint($("names"), 1); paint($("deck"), 1);
+    if (now !== key) {
+      colors = {}; const back = await picture($("scene"), S.width * zx, S.height * zy), s = still.getContext("2d");
+      s.setTransform(1, 0, 0, 1, 0, 0); s.fillStyle = getComputedStyle(document.body).backgroundColor; s.fillRect(0, 0, w, h); s.setTransform(...base); s.drawImage(back, S.left, S.top, S.width, S.height); key = now;
+    }
+    const pic = await cast;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(still, 0, 0); g.setTransform(...base); g.drawImage(pic, S.left, S.top, S.width, S.height); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(over, 0, 0);
   }
   async function roll() { while (on) { const t = performance.now(); await shot().catch(() => {}); await new Promise(r => setTimeout(r, Math.max(4, 33 - performance.now() + t))); } }
   return { canvas, shot, roll, stop() { on = false; probe.remove(); } };
