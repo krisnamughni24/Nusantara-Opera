@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-/* The tools on the left: Rec records the sound or a video of the stage, MIDI opens and saves .mid files, Layar goes full screen.
+/* The tools on the left: Rec records the sound or a video of the stage, MIDI opens and saves .mid files, Layar goes full screen. The gear beside the player opens the settings.
    Runs after the main script and uses its player (load, start, pause, cur, song, ctx, choir, say). */
 let saver = null; // how files are saved; null where a page may not save
 const alone = !(window.claude && claude.use); // outside claude.ai the browser downloads the file itself
@@ -200,6 +200,16 @@ function paintTakes() {
 $("rec").onclick = () => { if (tape) return tape.stop(); $("recnote").textContent = ASK; recbox.showModal(); };
 $("recaudio").onclick = () => record("audio"); $("recvideo").onclick = () => record("video");
 recbox.addEventListener("close", () => recbox.querySelectorAll("audio,video").forEach(a => a.pause()));
+
+/* ---------- Atur: main volume and theme ---------- */
+const setbox = sheet("setbox", "Atur", `<h3>Campuran suara</h3>
+  <label class="mx"><span>Volume utama</span><input id="mainvol" type="range" min="0" max="100"><output id="mainout"></output></label>
+  <p class="note">Volume tiap suara ada di bawah nama satwanya.</p>
+  <h3>Tema</h3><div class="seg" id="themes" role="group" aria-label="Tema">${[["auto", "Otomatis"], ["light", "Terang"], ["dark", "Gelap"]].map(([k, n]) => `<button type="button" data-t="${k}">${n}</button>`).join("")}</div>`);
+const paintSet = () => { $("mainvol").value = $("mainout").textContent = prefs.main; for (const b of $("themes").children) b.setAttribute("aria-pressed", b.dataset.t === (prefs.theme || "auto")); };
+$("mainvol").oninput = () => { prefs.main = +$("mainvol").value; keep(); paintSet(); if (choir) choir.main.gain.setTargetAtTime((prefs.main / 100) ** 1.5, ctx.currentTime, .02); };
+$("themes").onclick = e => { const b = e.target.closest("button"); if (!b) return; prefs.theme = b.dataset.t; keep(); theme(); paintSet(); };
+$("set").onclick = () => { paintSet(); setbox.showModal(); };
 
 /* ---------- Layar: full screen ---------- */
 // Full screen where the browser allows it, turned to landscape on a phone; where it is not allowed a short note says so

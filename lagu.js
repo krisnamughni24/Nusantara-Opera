@@ -743,7 +743,7 @@ const POP = [
 // bar length and the beats before the first bar line, for the songs written out by hand
 for (const [n, m] of Object.entries({ "Rasa Sayange": [4, 1], "Lir-Ilir": [4, 1], "Stille Nacht": [3, 0], "Amazing Grace": [3, 1], "Auld Lang Syne": [4, 1], "Row, Row, Row Your Boat": [3, 0] })) [...INDONESIA, ...DUNIA].find(s => s.name === n).meter = m;
 for (const l of [INDONESIA, DUNIA, POP]) l.sort((a, b) => a.name.localeCompare(b.name, "id"));
-const SETS = [["Indonesia", INDONESIA], ["Dunia", DUNIA], ["More", POP]], SONGS = [...INDONESIA, ...DUNIA, ...POP];
+const SETS = [["Indonesia", INDONESIA], ["Dunia", DUNIA], ["Lainnya", POP]], SONGS = [...INDONESIA, ...DUNIA, ...POP];
 // Turns written parts, or the raw lines of a MIDI file, into the timed notes that the player reads
 function prepare(s) {
   s.tracks = (s.parts || s.lines).map((p, i) => {

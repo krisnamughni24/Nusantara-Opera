@@ -25,5 +25,5 @@ for (const p of PROVINCES) {
   const own = by => by.includes(p) && !longer.some(q => by.includes(q)) && !(p === "Riau" && by.replace("Kepulauan Riau", "").indexOf("Riau") < 0);
   if (!INDONESIA.some(s => own(s.by))) report(`no song for ${p}`);
 }
-console.log(`${INDONESIA.length} Indonesian songs, ${DUNIA.length} world songs, ${POP.length} More songs, ${faults} faults`);
+console.log(`${INDONESIA.length} Indonesian songs, ${DUNIA.length} world songs, ${POP.length} Lainnya songs, ${faults} faults`);
 process.exit(faults ? 1 : 0);
