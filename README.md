@@ -11,7 +11,7 @@ Open `index.html` in a browser. There is nothing to install or build, so any sta
 - Drag the singers to make them sing, or pick a song and watch all four follow the score.
 - Choose from 71 animals, each with its scientific name.
 - Choose from 66 stages: 27 concert halls around the world, 38 landmarks (one for every Indonesian province) and the original forest.
-- Pick from 156 songs: 62 Indonesian, with at least one for every province, 74 from elsewhere, and a More category of popular songs and other genres, all in the public domain. World songs carry their original titles.
+- Pick from 206 songs: 62 Indonesian, with at least one for every province, 74 from elsewhere, and 70 in a More category of old popular songs, film songs and other genres, all in the public domain (a few, such as Singin' in the Rain, only in the United States). World songs carry their original titles.
 - The whole app is one fixed landscape 16:9 frame (stage on the left, controls on the right) that scales to fit any screen; on a phone held upright it turns on its side.
 - Set the volume of each voice, record the performance as audio only or as a 16:9 video of the whole frame (everything except the corner buttons, with no pointer), play the takes back and save them.
 - Every list is sorted A to Z within its category.
