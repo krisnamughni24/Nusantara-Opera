@@ -81,7 +81,7 @@ async function record(kind) {
     if (!r) throw new Error("recorder");
   } catch (e) { end(); return no(); }
   t0 = Date.now(); tape = r; let since = 0; // while the page is hidden the take holds still, and its clock with it
-  rest.tape = { hide() { if (r.state !== "recording") return false; r.pause(); since = Date.now(); return true; }, show() { if (r.state === "paused") { t0 += Date.now() - since; r.resume(); } }, stop() { this.show(); r.stop(); } };
+  rest.tape = { film, hide() { if (r.state !== "recording") return false; r.pause(); since = Date.now(); return true; }, show() { if (r.state === "paused") { t0 += Date.now() - since; r.resume(); } }, stop() { this.show(); r.stop(); } };
   tick = setInterval(() => { if (r.state !== "recording") return; const s = (Date.now() - t0) / 1000; face.textContent = clockOf(s); if (s > max) r.state === "recording" && r.stop(); }, 250);
   r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
   r.onstop = () => {

@@ -346,6 +346,11 @@ function greet() {
 $("start").onclick = () => { greet(); say(HINT, 5000); };
 const spb = () => 60 / (cur.bpm * $("tempo").value / 100);
 const beatNow = () => anchorB + (ctx.currentTime - anchorT) / song.spb;
+// A hidden tab slows the page's own timers to about once a second, so a small worker keeps the beat,
+// and notes are booked further ahead while nobody is looking
+let beat = null;
+try { beat = new Worker(URL.createObjectURL(new Blob(["let t=0;onmessage=e=>{clearInterval(t);if(e.data)t=setInterval(()=>postMessage(0),e.data)}"], { type: "text/javascript" }))); beat.onmessage = () => pump(); beat.onerror = () => { beat = null; }; } catch (e) { beat = null; }
+const ahead = () => document.hidden ? 1.5 : .16;
 
 function pump() {
   if (!song) return;
@@ -353,7 +358,7 @@ function pump() {
   song.tracks.forEach((tr, i) => {
     while (next[i] < tr.length) {
       const e = tr[next[i]], t = anchorT + (e.at - anchorB) * song.spb;
-      if (t > now + .16) break;
+      if (t > now + ahead()) break;
       next[i]++;
       if (state[i].held) continue;
       const crisp = song.crisp && song.crisp[i];
@@ -371,14 +376,14 @@ function start(from) {
     const e = tr[next[i] - 1]; // a long note already under way is picked up in the middle
     if (e && !state[i].held && e.at + e.dur > from + .3) { const rest = { ...e, at: from, dur: e.at + e.dur - from }; perform(choir[i], rest, anchorT, song.spb, song.crisp && song.crisp[i]); state[i].queue.push({ t: anchorT, midi: e.midi, vowel: e.vowel, on: true }, { t: anchorT + rest.dur * song.spb * .93, on: false }); }
   });
-  timer = setInterval(pump, 40); pump();
+  timer = setInterval(pump, 40); if (beat) beat.postMessage(40); pump();
   clearTimeout(notice); notice = 0; paintPlayer();
 }
 function pause() { if (!song) return; pos = Math.max(0, Math.min(beatNow(), song.len)); hush(); paintPlayer(); }
 function seekTo(b) { if (song) start(b); else { pos = b; paintPlayer(); } }
 function load(s) { hush(); cur = s; pos = 0; drawScore(); start(0); }
 function hush() {
-  clearInterval(timer); song = null;
+  clearInterval(timer); if (beat) beat.postMessage(0); song = null;
   if (!ctx) return;
   state.forEach((s, i) => { if (s.held) return; s.queue = []; s.on = false; choir[i].cut(ctx.currentTime); choir[i].rest(ctx.currentTime); });
 }
@@ -629,20 +634,27 @@ svg.addEventListener("keydown", e => {
 svg.addEventListener("keyup", e => { const g = e.target.closest(".singer"); if (g && state[+g.dataset.i].held === "key") release(+g.dataset.i); });
 svg.addEventListener("focusout", e => { const g = e.target.closest && e.target.closest(".singer"); if (g && state[+g.dataset.i].held === "key") release(+g.dataset.i); });
 
-/* ---------- Leaving the tab pauses the song and any take; coming back asks whether to carry on ---------- */
-const rest = { song: null, taping: false, tape: null }; // studio.js hands its recorder over as rest.tape
+/* ---------- Leaving the tab: songs and audio takes play on in the background.
+   A video take pauses, since a hidden page draws nothing, and so does anything the device itself silenced.
+   Coming back to such a pause asks whether to carry on. ---------- */
+const rest = { song: null, taping: false, tape: null, why: "" }; // studio.js hands its recorder over as rest.tape
 document.addEventListener("visibilitychange", () => {
   const box = $("restbox");
   if (document.hidden) {
     state.forEach((s, i) => s.held && release(i));
-    if (song) { rest.song = song; pause(); }
-    if (rest.tape && rest.tape.hide()) rest.taping = true;
-  } else if ((rest.song || rest.taping) && !box.open) {
-    const what = rest.song && rest.taping ? "Lagu dan rekaman" : rest.taping ? "Rekaman" : "Lagu";
-    $("restsay").textContent = what + " berhenti sejenak karena kamu pindah tab.";
-    $("restwhere").hidden = !rest.song; $("restwhere").textContent = rest.song ? `${cur.name} · ${$("time").textContent}` : "";
-    $("restno").textContent = rest.taping ? "Selesai merekam" : "Tutup";
-    box.showModal();
+    if (rest.tape && rest.tape.film && rest.tape.hide()) {
+      rest.taping = true; rest.why = "Rekaman video berhenti sejenak karena panggung tidak tergambar saat kamu pindah tab.";
+      if (song) { rest.song = song; pause(); }
+    }
+    if (song) pump(); // book the next notes now, before the timers slow down
+  } else {
+    if (song && ctx.state !== "running") { rest.song = song; pause(); rest.why = "Perangkat ini menghentikan suara saat kamu pindah tab."; }
+    if ((rest.song || rest.taping) && !box.open) {
+      $("restsay").textContent = rest.why;
+      $("restwhere").hidden = !rest.song; $("restwhere").textContent = rest.song ? `${cur.name} · ${$("time").textContent}` : "";
+      $("restno").textContent = rest.taping ? "Selesai merekam" : "Tutup";
+      box.showModal();
+    }
   }
 });
 // go: true carries on, "stop" ends the take, false leaves the song paused while a take carries on
