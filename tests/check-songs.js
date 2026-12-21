@@ -3,7 +3,7 @@
 // Run with: node tests/check-songs.js
 const fs = require("fs"), path = require("path");
 const source = fs.readFileSync(path.join(__dirname, "..", "lagu.js"), "utf8");
-const { INDONESIA, DUNIA, SONGS } = new Function(source + "; return { INDONESIA, DUNIA, SONGS };")();
+const { INDONESIA, DUNIA, POP, SONGS } = new Function(source + "; return { INDONESIA, DUNIA, POP, SONGS };")();
 const LOW = [40, 45, 53, 57], HIGH = [62, 69, 79, 81]; // bass, tenor, alto, soprano
 let faults = 0;
 const report = text => { faults++; console.log(text); };
@@ -25,5 +25,5 @@ for (const p of PROVINCES) {
   const own = by => by.includes(p) && !longer.some(q => by.includes(q)) && !(p === "Riau" && by.replace("Kepulauan Riau", "").indexOf("Riau") < 0);
   if (!INDONESIA.some(s => own(s.by))) report(`no song for ${p}`);
 }
-console.log(`${INDONESIA.length} Indonesian songs, ${DUNIA.length} world songs, ${faults} faults`);
+console.log(`${INDONESIA.length} Indonesian songs, ${DUNIA.length} world songs, ${POP.length} pop songs, ${faults} faults`);
 process.exit(faults ? 1 : 0);

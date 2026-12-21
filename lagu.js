@@ -528,10 +528,72 @@ const DUNIA = [
     mel: "5 3 3 2|3 5 5 .|6 6 1' 6|6 5 5 .|5 3 3 2|3 5 5 .|6 6 5 1|3 2 1 .|5 . 3 5|6 1' . .|5 . 3 1|3 2 . .|5 . 3 5|6 1' . 6|5 1 3 2|1 . . .",
     ch: "C|C|F|C|C|C|F C|G C|C|F|C|G|C|F|C G|C" })
 ];
+const POP = [
+  arrange({ name: "After the Ball", by: "Charles K. Harris, 1892", bpm: 132, beats: 3, to: 68, styles: ["oom", "hold"], vow: "aeeaioeaeoeaeeeooaeaieeeaeiaoaoeaiaeeeoaaeaieeiaieaaoeeeaoaaeieaeaaaeeoa",
+    mel: "3 5 [. 3]|1 . 6,|1 . .|5, . .|3 5 [. 3]|1 . 6,|7, . .|. . .|4 6 [. 4]|3 . 2|1# . .|2 . .|2 3 [. 2]|7, . 5,|5 . .|. . .|3 5 [. 3]|1 . 6,|1 . .|5, . .|6, 1# 3|6 . 5|4# . .|. . .|5 2 2|2 3 4|3 . .|5, . .|6, . .|7, . 5,|1 . .|. . .",
+    ch: "C|F|C|C|C|F|G7|G7|Dm|Dm|A7|Dm|G7|G7|C|C|C|F|C|C|A7|A7|D|D|G7|G7|C|C|D7|G7|C|C" }),
+  arrange({ name: "The Sidewalks of New York", by: "Charles B. Lawlor, 1894", bpm: 144, beats: 3, to: 69, styles: ["oom", "kron"], vow: "iaeaoaoeaouoaiaioaoeiioaoeoaeiioaa",
+    mel: "5 . .|3 . .|2 . .|1 . .|2 . 1|6, . 7,|1 . .|. 0 1|1 . 1|2 1 6,|5, 1 .|4 . 3|3 2 .|2 . 6,|2 . .|. 0 0|3 . 5|2 . 3|1 3 .|. . .|1 . 1|2 1 6,|1 . .|. 0 0|1 . 1|2 1 6,|5, 1 .|4 . 3|3 2 .|6, . 7,|1 . .|. 0 0",
+    ch: "C|C|G|C|F|F|C|C|F|F|C|A7|D7|D7|G7|G7|C|G7|C|C|F|F|C|C|F|D7|C|A7|D7|G7|C|C" }),
+  arrange({ name: "The Band Played On", by: "Charles B. Ward, 1895", bpm: 144, beats: 3, to: 68, styles: ["oom", "kron"], vow: "aeoueieaoeaeaaeoeiaoieaoaeooaoeaioaeaeiaeoaeoa",
+    mel: "1 3 1|7, 3 7,|6, 1 [. 6,]|5, . [6, 1]|7, . .|4 . .|4 . .|. 0 6|7, 2 7,|6, 5, 6,|7, 2 7,|6, 5, 6,|5, . .|3 . .|3 . .|. 0 [5, 5,]|1 1 1|7, 7, 7,|6,# 6,# 6,#|6, 6, [. 6,]|6, 6, 6,|6, 2 3|4 . .|. 0 6|6, 5,# 6,|1 7, [. 6,]|5, 6, 7,|1 . [2 3]|6, . .|7, . .|1 . .|. . 0",
+    ch: "C|C|C|C|G7|G7|G7|G7|G7|G7|G7|G7|C|C|C|C|C|G|C7|F|F|F|Dm|Dm|F|D7|C|Am|D7|G7|C|C" }),
+  arrange({ name: "Ciribiribin", by: "Alberto Pestalozza, 1898", bpm: 132, beats: 3, to: 65, styles: ["oom", "kron"], vow: "iiiiiiiaioaeoiaieioaeoaieaiaoiiiiiiaeoaeiaoiaeaiaoi",
+    mel: "0 5 3|2 . 1|7, . 1|[6, 7,] 5, .|. 1 2|3 . 5|6 . 1'|7 . .|0 7 2'|6 . 1'|7 . 6|[7 6] 2 .|0 2 3|4 . 5|6 . 7|5 . .|0 5 3|2 . 1|7, . 1|[6, 7,] 5, .|. 5 6|6# . 6|6# . 6|6 . .|0 2 3|4 . 3|2 . 6|[5 3] 1 .|0 1 2|3 5 3|2 . 5|1 . .",
+    ch: "-|C|C|C|C|C|C|G7|G7|G7|G7|G7|G7|G7|G7|C|C|C|C|C|C|A7|A7|Dm|Dm|G7|G7|C|Fm|C|G7|C" }),
+  arrange({ name: "Torna a Surriento", by: "Ernesto De Curtis, 1902", bpm: 116, beats: 3, to: 63, styles: ["hold", "oom"], vow: "iaeeaeeoeaoeaaeeaieoaeooaeaeaaeoiaeaeeeoaeaeaoeiaeaeaooeoaeeoaaueaaeeeoaaiieeoao",
+    mel: "[1 2] [2# 4] [5 2#]|5 5 .|[4 5] [5# 4] [5# 4]|1' 1' .|[1' 2'] [2'# 2'] [1' 2']|5 5 .|[4 5] [4 2#] [2 2#]|1 . 0|[1' 7] [5 6] [7 5]|6 6 .|[7 6] [5 6] [7 5]|6 6 .|[3 4] [5 3] [2 1]|4 4 .|[5 6] [7 6] [5 7]|3 . 0|[1' 7] [5 6] [7 5]|6 6 .|[2' 1'] [7 1'] [2' 7]|1' 1' .|[1' 2'] [2'# 2'] [1' 2']|5 5 .|[4 5] [4 2#] [2 2#]|1 . 0|[1' 2'] 7 [. 6]|1' . .|[0 7] [1' 2'] [7 6]|5 5 .|4 5# 1'|2'# [. 2'] 1'|[. 2'] 7 [. 1']|1' . 0",
+    ch: "Cm|Cm|Fm|Cm|G#|Cm|G7|Cm|C|Dm|G7|C|C|Dm|G7|C|C|Dm|G7|G#|Fm|Cm|G7|Cm|C|Dm|G7|C|Fm|Cm|G7|C" }),
+  arrange({ name: "In the Good Old Summer Time", by: "George Evans, 1902", bpm: 144, beats: 3, to: 60, styles: ["oom", "kron"], vow: "ieooeiieoeiaioeiaaeiieaieaieooaoeaieiaieaaieooeaeiaeaeaeiaeooe",
+    mel: "0 0 [5 6]|5 3 .|5 . 1'|3' . .|. 2' 1'|1' 2' .|1' . 6|5 . .|. 0 0|3 . 5|1' . 2'|3' . 2'|1' . .|2' . 3'|2' . 3'|2' . .|. 0 5|3 . 5|1' . 2'|3' . 2'|1' . 1'|1' . 2'|1' 6 1'|5 . .|. 0 5|3 . 5|1' 2' .|3' . 2'|1' . 5|6 1' .|1' . 2'|1' . .|. 0 0",
+    ch: "-|C|C|C|C|F|F|C|G7|C|C|C|C|D7|D7|G|G7|C|C|C|C|F|F|C|G7|C|C|E7|Am|D7|G7|C|C" }),
+  arrange({ name: "El Choclo", by: "Ángel Villoldo, 1903", bpm: 104, beats: 2, to: 69, styles: ["drum", "drum"], sing: ["u", "a", "a"], vow: "aaaaoaaiaaoaaaiaaa",
+    mel: "0 [0 3, 3, 4,]|[4, 3, 3, 6,] [6, 1 1 4]|[4 3] [0 3 3 6]|[6 3 3 1] [1 2 2 1]|[1 7,] [0 3, 3, 4,]|[4, 3, 3, 5,#] [5,# 7, 7, 4]|[4 3] [0 3 2# 3]|[7 5# 5# 3] [3 2 2 1]|[7, 6,] [0 3, 3, 4,]|[4, 3, 3, 6,] [6, 1 1 4]|[4 3] [0 3 3 6]|[6 3 3 1#] [1# 3 3 5]|[5 4] [0 4, 4, 4]|[4 3 3 2] [2 1 1 7,]|[7, . 6, 6,] [6, 1 7, 6,]|[6, . 5,# 7,] [7, 2 1 7,]|[6, 0] [0 5, 4,# 5,]|[4 4 . 4] [5 4 3 2#]|[4 3 . 7,] [2 1 7, 6,]|[1 7, . 4,] [7, 6, 5, 4,#]|[6, 5,] [0 3, 2,# 3,]|[2 2 . 2] [3 2 1 7,]|[2 1] [0 1 2 1]|[7, 6, 5,# 6,] [7, 1 2 2#]|[3 0] [0 3, 3, 4,]|[4, 3, 3, 6,] [6, 1 1 4]|[4 3] [0 3 3 6]|[6 3 3 1] [1 2 2 1]|[1 7,] [0 3, 3, 4,]|[4, 3, 3, 5,#] [5,# 7, 7, 4]|[4 3] [0 3 2# 3]|[7 5# 5# 3] [3 2 2 1]|[7, 6,] [0 3, 3, 4,]|[4, 3, 3, 6,] [6, 1 1 4]|[4 3] [0 3 3 6]|[6 3 3 1#] [1# 3 3 5]|[5 4] [0 4, 4, 4]|[4 3 3 2] [2 1 1 7,]|[7, . 6, 6,] [6, 1 7, 6,]|[6, . 5,# 7,] [7, 2 1 7,]|[6, 0] 0",
+    ch: "-|Am|Am|Am|E7|E7|E7|E7|Am|Am|Am|A7|Dm|Dm|Am|E7|Am|G7|C|G7|C|E7|Am|Dm|E7|Am|Am|Am|E7|E7|E7|E7|Am|Am|Am|A7|Dm|Dm|Am|E7|Am" }),
+  arrange({ name: "Waltzing Matilda", by: "Christina Macpherson dan Marie Cowan, 1903", bpm: 100, to: 67, styles: ["oom", "kron"], vow: "aoaoaaaaeaiaaoaaeuaeoeoaeieaeaeieeaaioaaaaiaaiaeouaaiaaiaeouaiaaeiaoaoaaaaeaiaaoaaeuaeoeoaeie",
+    mel: "0 0 0 [1 . . 2]|3 3 2 2|[1 . . 2] [3 . . 1] [6, . . 7,] [1 7, 6,]|5, [1 . . 3] 5 [4 . . 3]|2 [2 . . 3] 2 [1 . . 2]|3 3 2 2|[1 . . 2] [3 . . 1] [6, . . 7,] [1 7, 6,]|5, [1 . . 3] 5 [4 . . 3]|2 [1 . . 7,] 1 0|5 [5 . . 5] 5 3|1' [1' . . 1'] 7 6|5 [5 . . 5] 6 5|5 [4 . . 3] 2 [1 . . 2]|3 3 2 2|[1 . . 2] [3 . . 1] [6, . . 7,] [1 7, 6,]|5, [1 . . 3] 5 [4 . . 3]|2 [1 . . 7,] 1 .",
+    ch: "-|C G|C F|C|G7|C G|C F|C|G7 C|C|F|C|G7|C G|C F|C|G7 C" }),
+  arrange({ name: "Take Me Out to the Ball Game", by: "Albert Von Tilzer, 1908", bpm: 160, beats: 3, to: 63, styles: ["oom", "kron"], vow: "aeauaaoaeauaaoaeoeeauaeaaeaaioaeeaeaeouououoeooaieaieaoaooiaoeooaa",
+    mel: "1 0 1'|6 5 3|5 . .|2 . .|1 0 1'|6 5 3|5 . .|. . .|6 5# 6|3 4# 5|6 . 4#|2 . .|6 . 6|6 7 1'|2' 7 6|5 4# 2|1 0 1'|6 5 3|5 . .|2 . 3|1 . 2|3 4# 5|6 . .|. 6 7|1' 0 0|1' 0 0|1' 7 6|5 4# 5|6 . .|7 . .|1' . .|. 0 0",
+    ch: "C|C|G7|G7|C|C|G|G|A7|A7|D7|D7|D7|D7|G|G|C|C|G7|G7|C|C7|F|F|C|D7|C|A7|D7|G7|C|C" }),
+  arrange({ name: "By the Light of the Silvery Moon", by: "Gus Edwards, 1909", bpm: 132, to: 60, styles: ["kron", "oom"], vow: "aeaiaieeiaueoueoaiaoueaieeiaueoiaeueouiaoueoeeu",
+    mel: "0 0 3 4|5 . . .|0 [1' 2'] [3' 2'] 1'|6 . . .|0 2' 1' 6|7 . . .|0 [5 6] [7 6] 5|6 . 3 .|5 . 3 4|5 . . .|0 [1' 2'] [3' 2'] 1'|6 . . .|0 2' 3' 4'|3' 1' 2' 4'|3' [1' 2'] [3' 2'] 1'|3' . . .|0 [1' 2'] [3' 1'] 2'|1' . . .|. . 0 0",
+    ch: "-|C|C|D7|D7|G7|G7|C D7|G7|C|C|F A7|Dm G7|C Fm|Am|E7 A7|D7 G7|C|C" }),
+  arrange({ name: "Let Me Call You Sweetheart", by: "Leo Friedman, 1910", bpm: 120, beats: 3, to: 59, styles: ["oom", "hold"], vow: "eeoueeaiaioueiaeieaeiieaeuoiieoioeaiaiaiooeeueeoeaeeaiaiaoaeeaiaiao",
+    mel: "3 . 5|1' . 2'|3' 5 .|4# . 5|6 . .|6 . .|6 . .|. . .|7 . 6#|7 . 1'|2' 7 .|6 . 7|5 . .|5 . .|5 . .|. 4# 4|3 . 5|1' . 2'|3' 5 .|4# . 5|6 . .|6 . .|2' . .|. . .|2' . 1'|7 . 1'|3' 5 .|4' . 3'|6 . .|7 . .|1' . .|. . .",
+    ch: "C|C|C|C|F|A7|D7|D7|G7|G7|G7|G7|C|A7|Dm|G|C|C|C|C|F|A7|D7|D7|F|B7|C|A7|D7|G7|C|C" }),
+  arrange({ name: "Core 'ngrato", by: "Salvatore Cardillo, 1911", bpm: 80, beats: 2, to: 62, styles: ["hold"], sing: ["u", "a", "a"], vow: "aiaiaaeeaiaeaeoeeoeaoaaoeaeoeaaeeooaeaaaaaieaooiiaoeaeooiaeaaeoeaiaieeoeaiaoaa",
+    mel: "3' .|[. 7] [7 3' 7]|6 .|. [7 1']|2' .|[. 7] [7 2' 7]|5 .|. .|4 1'|[. 4] [4 1' 4]|3 .|[. 5] [1 3]|5 .|. 3|[3 5 3 1 . .] .|. [3 . . 3]|5 .|[. 0] [5 . . 5]|6 .|[. 6] [7 1']|[7 6 5 6] [7 . . 5]|7 [7 . . 7]|6 [. 5 4 5]|[6 6] [1' 6]|[5 4 3 4] 5|[0 5] [4 3]|4 [. 3]|[2 3] [4 5]|[3 2 1 2] [3 3]|2 [. 1]|1 [. . 3 3]|5 [. . 5 5]|[7 6] [6 7]|[5 6 7 .] [0 0 7 7]|[2' 1'] [1' 2']|[7 1' 2' .] .|1' [2' 3']|[2' 1'] [7 6 5# 6]|1' 1'|[0 1'] [7 6 5 4]|[3 3 4 5] 3|5 .|5 .|. [. 0]|3' .|[. 7] [7 3' 7]|6 6|. [7 1']|2' .|[. 7] [7 2' 7]|5 .|. [5 0]|4 .|1' [. 4]|3 .|[. 5] [1 3]|5 .|3 .|[3 5 3 1 . .] .|. 0",
+    ch: "C|C|F|F|G7|G7|C|C|Dm|Dm|C|C|G7|G7|C|C|C|C|Am|Am|Em|Em|F|F|C|C|Dm|Dm|C|G7|C|Em|B7|Em|Dm|G|Am|Am|F|F|C|G7|C|C|Am|Am|F|F|G7|G7|C|C|Dm|Dm|C|C|G|G7|C|C" }),
+  arrange({ name: "When Irish Eyes Are Smiling", by: "Ernest R. Ball, 1912", bpm: 132, beats: 3, to: 62, styles: ["oom", "kron"], vow: "eeiaieaaioeiaieaeoiioaaeeiaaieaiaioaeoeaaeaieaaaieaeiaieiaeaeaoaieeaaaei",
+    mel: "0 0 5|3 . 3|2 . 1|3 5 .|. 3 1|4 . 6|1' . 6|5 . .|. . [6 7]|1' . 7|1' . 7|6 5 .|4 . 3|6 . 2|2 . 3|2 . .|. . 5|3 . 3|2 . 1|3 5 .|. 3 1|4 . 6|1' . 6|5 . .|5 6 7|1' . 7|2' . 1'|3' . .|5 4# 5|6 7 1'|2' . 1'|1' . .|. . 0",
+    ch: "-|C|G7|C|C|F|F|C|C|F|F|C|C|D7|D7|G|G7|C|G7|C|C|F|F|C|C|F|D7|C|A7|D7|G7|C|C" }),
+  arrange({ name: "Peg o' My Heart", by: "Fred Fisher, 1913", bpm: 104, to: 61, styles: ["kron", "oom"], vow: "eoaeaieaoeaeaieaoeaeeaieaeaioaieaioaeoeaieaeoaeaieao",
+    mel: "0 5 4# 4|[3 5] [6 7] . .|0 6 5 3|[4# 6] [1' 3'] . .|0 2' 1' 6|[6 5] [2' 6] . .|[6 5] [2' 6] . .|[3' 7] [2' 1'] [3 5] [7 6]|[5 5#] [7 6] [5 4#] [4 2]|[3 5] [6 7] . .|0 6 5 3|[4# 6] [1' 3'] . .|0 2' 1' 6|[6 5] [2' 6] . .|[6 5] [2' 6] [. 5] 3'|1' . . .|. 0 0 0",
+    ch: "G7|C|C|D7|D7|G7|G7|C|Dm G7|C|C|D7|D7|G7|G7|C|C" }),
+  arrange({ name: "La Cumparsita", by: "Gerardo Matos Rodríguez, 1916", bpm: 96, to: 64, styles: ["drum", "hold"], sing: ["u", "a", "a"], vow: "uaaaaauaaaauaaaaaaaaaauaaaaauaaaaa",
+    mel: "0 0 0 [0 0 3 3]|3 2' 7 5#|[0 3] [4 3] 2# [3 . 3 3]|3 3' 1' 6|[0 3] [4 3] 2# [3 . 3 3]|3 2' 7 5#|[0 3] [4 3] 2# [3 . 3 3]|3 3' 1' 6|[0 3] [4 3] 2# 3|2 6 5# 6|[0 3] [4 3] 4 5#|3 [. . 2 1#] 1 .|[0 2#] [3 2] 3 4|2 [. . 1# 1] 7, .|[0 2] [1 7,] 6, 5,#|6, [. 4] [3 2] [1 7,]|6, [. 5,#] 6, .",
+    ch: "-|E7|E7|Am|Am|E7|E7|Am|Am|Dm|Dm|Am|Am|E7|E7|Am E7|Am" }),
+  arrange({ name: "How Ya Gonna Keep 'Em Down on the Farm?", by: "Walter Donaldson, 1919", bpm: 116, beats: 2, to: 72, styles: ["oom", "kron"], vow: "aoaoaaoaeaieaaoeaoaoaeaieaeoiaeaoaoaaoaeaaeaeaaieaaieaaieaaieaoaoaaoaeaaeaeaeoa",
+    mel: "[1 5,] [6, 3,]|[5, 6,] .|[7, 6,#] [7, 5,]|. [. 0]|[7, 6,#] [7, 5,]|. 7,|6, .|[. 0] 0|[1 5,] [6, 3,]|[5, 6,] [. 6,#]|7, 1|1# 2|[3 2#] [3 2]|. [. 2]|[3 2#] [3 2]|[. 0] 0|[1 5,] [6, 3,]|[5, 6,] [. 6,#]|7, 6,|5, [. 0]|7, 6,|[5, 4] .|3 .|. 0|[0 1] [2 1]|[3 1] [2 1]|[3 1] .|[. 0] 0|[0 1] [2 1]|[3 1] [2 1]|[3 1] .|[. 0] 0|[1 5,] [6, 3,]|[5, 6,] .|[7, 6,#] [7, 5,]|. [. 0]|[4 3] [4 3]|. 2|1 .|[. 0] 0",
+    ch: "C|A7|G7|G7|G7|C|C|G7|C|D#7|G|A7|D7|D7|G|G7|C|A7|G7|G7|G7|G7|E|E|C7|C7|C7|C7|F|F|D7|D7|C|A7|G7|G7|Dm7|G7|C|C" }),
+  arrange({ name: "Let the Rest of the World Go By", by: "Ernest R. Ball, 1919", bpm: 132, beats: 3, to: 70, styles: ["oom", "hold"], vow: "aiieioaeioaeoeiaeieaaeaeiaeoaoieeoaaeeaoeiaiieioaeioaeoeiaeiaieaaiioeaeoaeiaaiaiaeiai",
+    mel: "0 0 5,|3 . [3 2#]|3 . 5,|2 . [2 1#]|2 . 5,|2 [. 1#] [2 3]|5 . 5|3 [. 2] [1 2]|3 . 1|6, . 1|4 . 6,|5, . 1|3 . .|2 . 3|2 . 6,|7, . 1|2 . 2#|3 . [3 2#]|3 . 5,|2 . [2 1#]|2 . 5,|2 [. 1#] [2 3]|5 . 4|3 . .|. [. 5,] [4,# 5,]|3 . [3 2#]|3 . 5,|2 . [2 1#]|2 [. 2] [1# 2]|5 . [2 3]|4 . 3|1 . .|. . .",
+    ch: "-|C|C|G7|G7|G7|G7|C|C7|F|F|C|A7|D7|D7|G|G7|C|C|G7|G7|G7|Dm|E|E|C|G7|G7|G7|G7|G7|C|C" }),
+  arrange({ name: "Somebody Loves Me", by: "George Gershwin, 1924", bpm: 160, to: 68, styles: ["kron", "oom"], vow: "ooeoeeeaoeeeaoeeoeeaoeeeoeeeaoeeeaoeeeoaaoaeaoaaaeoeoeaoaaoeoeoeeaoeeeaoeeeaoeeeeee",
+    mel: "5, . 6, 7,|1 . 2 .|0 3 3 1|2# . . .|0 3 3 1|2# . [1 2] [. 1]|1 . . .|. . . 0|5, . 6, 7,|1 . 2 .|0 3 3 1|3 . . .|0 5 5 3|5 . [3 4#] [. 3]|. . . .|0 4 5 6|4 2 3 2|4 2 3 2|4 . . .|6 . . .|3 1 2 1|3 1 2 1|2 . . .|5 . . .|5, . 6, 7,|1 . 2 .|0 3 3 1|2# . . .|5 . . .|1 . 2 .|1 . . .|. 0 0 0",
+    ch: "C|Dm7 G7|C|F7|C|F7 G7|C|C|C|Dm7 G7|C|D7 B7|Em|C7 B7|Em|Em7 A7|Dm Gm|Dm Gm|Dm|Dm|Am7 D7|Am7 D7|G7|G7|C|Dm7 G7|C|F7|C Am7|Dm7 G7|C|C" }),
+  arrange({ name: "Tea for Two", by: "Vincent Youmans, 1924", bpm: 144, to: 68, styles: ["kron", "oom"], vow: "iuoeuoeuoeuoeuoaueuoeuoeuouaeeeaeeeaeeeaeeeaeeeaeeeooiuoeuoeuoeuoeuoaueuoeuoeuouaeaeaeaeaeaeaeiuoeuoeuo",
+    mel: "1 [. 6,] 7, [. 6,]|1 [. 6,] 7, [. 5,]|7, [. 5,] 6, [. 5,]|7, [. 5,] 6, .|1 [. 6,] 7, [. 6,]|1 [. 6,] 7, 5,|3 . . .|. . 0 0|3 [3 1#] 2# [2# 1#]|3 [3 1#] 2# [2# 7,]|2# [2# 7,] 1# [1# 7,]|2# [2# 7,] 1# [1# 1#]|3 [1# 1#] 2# [2# 1#]|3 [1# 1#] 2# 2#|5,# . . .|5, . . .|1 [. 6,] 7, [. 6,]|1 [. 6,] 7, [. 5,]|7, [. 5,] 6, [. 5,]|7, [. 5,] 6, [. 6,]|1 [. 6,] 7, [. 6,]|1 [. 6,] 7, 5,|5 . . .|. . 0 0|6 [. 6] 5 [. 5]|4 [. 4] 3 [. 3]|5 [. 5] 4 [6, 1]|2# [. 1] 2 .|1 [. 6,] 7, [. 6,]|1 [. 6,] 7, 3|1 . . .",
+    ch: "Dm7 G7|Dm7 G7|C F7|Em7 A7|Dm7 G7|Dm7 G7|C|C|F#m7 B7|F#m7 B7|E A7|G#m7 C#7|F#m7 B7|F#m7 B7|E|A7|Dm7 G7|Dm7 G7|C F7|Em7 A7|Dm7 G7|Dm7 G7|C7|A7|Dm A7|Dm A7|A7 Dm7|A#7|C|Dm7 G7|C" }),
+  arrange({ name: "Strike Up the Band", by: "George Gershwin, 1927", bpm: 152, to: 68, styles: ["oom", "kron"], vow: "iaieaeiaieaeiaieaeoaeaeeaieaeiaieaeiaieaeoaeaeeaaoaeaoaeaaoaeaoaeaoaeaoaeaiaieaeiaieaeoa",
+    mel: "0 0 0 [5, . . 4,#]|5, 6, 6, .|. . . [5, . . 4,#]|5, 6,# 7, .|. . . [5, . . 4,#]|5, 7, 7, .|. . [5, 6,] [. 5,]|1 . . .|. . . [1 . . 7,]|1 2 2 .|. . . [1 . . 7,]|1 2# 3 .|. . . [1 . . 7,]|1 3 3 .|. . [1 2] [. 1]|4 . . .|. . 5 4|3 [3 1] 3 [3 1]|3 . 4 3|2 [2 7,] 2 [2 7,]|2 . 3 2|1 [1 6,] 1 [1 6,]|1 . 1 3|5 . . .|. . [5 0] [5, . . 4,#]|5, 6, 6, .|. . . [3 . . 2#]|3 5 5 .|. . . 0|4 . 3 2|6 5 . 3|1 . . .|. 0 0 0",
+    ch: "-|C|C|A7|A7|Dm7|G7|C|C7|F|F|D7|D7|Gm7|C7|F|G7|C|C7 A7|Dm7 G7|G7 E7|Am7|D7|Dm7|G7|C|C|Em7|A7|Dm7|G7|C|C" })
+];
 // bar length and the beats before the first bar line, for the songs written out by hand
 for (const [n, m] of Object.entries({ "Rasa Sayange": [4, 1], "Lir-Ilir": [4, 1], "Malam Kudus": [3, 0], "Amazing Grace": [3, 1], "Auld Lang Syne": [4, 1], "Row, Row, Row Your Boat": [3, 0] })) [...INDONESIA, ...DUNIA].find(s => s.name === n).meter = m;
-for (const l of [INDONESIA, DUNIA]) l.sort((a, b) => a.name.localeCompare(b.name, "id"));
-const SETS = [["Indonesia", INDONESIA], ["Dunia", DUNIA]], SONGS = [...INDONESIA, ...DUNIA];
+for (const l of [INDONESIA, DUNIA, POP]) l.sort((a, b) => a.name.localeCompare(b.name, "id"));
+const SETS = [["Indonesia", INDONESIA], ["Dunia", DUNIA], ["Pop", POP]], SONGS = [...INDONESIA, ...DUNIA, ...POP];
 // Turns written parts, or the raw lines of a MIDI file, into the timed notes that the player reads
 function prepare(s) {
   s.tracks = (s.parts || s.lines).map((p, i) => {
