@@ -21,7 +21,7 @@ function sheet(id, title, body) {
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (tag === "button") n.type = "button"; return n; };
 
 /* ---------- Rec ---------- */
-const ASK = "Pilih yang mau direkam. Video merekam seluruh layar beserta suaranya, tanpa tombol di pojok atas.";
+const ASK = "Pilih yang mau direkam. Video merekam seluruh layar beserta suaranya, mendatar 16:9, tanpa tombol di pojok atas.";
 const recbox = sheet("recbox", "Rekaman", `<p id="recnote" role="status"></p><div class="duo">
   <button id="recaudio" class="btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4M7.500 6v12M12 3v18M16.500 7v10M21 10v4"/></svg>Audio saja</button>
   <button id="recvideo" class="btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 11l7-4v10l-7-4z"/></svg>Video</button></div><div id="takes"></div>`);
@@ -36,10 +36,9 @@ let tape = null; const takes = [];
 // The still scenery is drawn once; the singers, titles, name row and every control are drawn each frame
 // from the live layout. A canvas never shows the pointer.
 function filmer() {
-  const page = () => document.body.getBoundingClientRect(), P0 = page(), even = n => Math.max(2, Math.round(n / 2) * 2);
-  const z0 = Math.min(1280 / Math.max(P0.width, P0.height), 1080 / Math.min(P0.width, P0.height));
+  const page = () => document.body.getBoundingClientRect();
   const canvas = el("canvas"), g = canvas.getContext("2d"), still = el("canvas"), over = el("canvas"), o = over.getContext("2d");
-  canvas.width = still.width = over.width = even(P0.width * z0); canvas.height = still.height = over.height = even(P0.height * z0);
+  canvas.width = still.width = over.width = 1280; canvas.height = still.height = over.height = 720;
   const probe = el("i"); probe.hidden = true; document.body.append(probe);
   const night = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme:dark)").matches; };
   let on = true, key = "", colors = {};
@@ -146,18 +145,30 @@ function filmer() {
       rows.forEach((t, k) => o.fillText(t, r.left + r.width / 2, r.top + line * (k + .5)));
     });
   }
+  // Every take is landscape 16:9. A wide page is fitted whole; a tall one is set side by side,
+  // the stage on the left and the name row with the controls on the right, at one scale.
+  function layout() {
+    const P = page(), S = $("stage").getBoundingClientRect(), n = $("names").getBoundingClientRect(), d = $("deck").getBoundingClientRect(), w = canvas.width, h = canvas.height;
+    const at = (r, z, x, y) => [z, 0, 0, z, x - r.left * z, y - r.top * z];
+    if (P.width / P.height >= 1.25) { const z = Math.min(w / P.width, h / P.height), t = at(P, z, (w - P.width * z) / 2, (h - P.height * z) / 2); return { S, z, stage: t, rest: t, split: false }; }
+    const B = { left: Math.min(n.left, d.left), top: n.top, width: Math.max(n.right, d.right) - Math.min(n.left, d.left), height: d.bottom - n.top }, gap = 28;
+    const z = Math.min(h / S.height, (h - 40) / B.height, (w - gap * 3) / (S.width + B.width)), x = (w - (S.width + B.width) * z - gap) / 2;
+    return { S, z, stage: at(S, z, x, (h - S.height * z) / 2), rest: at(B, z, x + S.width * z + gap, (h - B.height * z) / 2), split: true };
+  }
+  const corner = (c, L) => { if (!L.split) return; const q = 18 / L.z; c.beginPath(); if (c.roundRect) c.roundRect(L.S.left, L.S.top, L.S.width, L.S.height, q); else c.rect(L.S.left, L.S.top, L.S.width, L.S.height); c.clip(); };
   async function shot() {
-    const P = page(), W = P.width, H = P.height, w = canvas.width, h = canvas.height, snug = Math.abs(w * H / (h * W) - 1) < .01, z = Math.min(w / W, h / H);
-    const zx = snug ? w / W : z, zy = snug ? h / H : z, base = [zx, 0, 0, zy, (snug ? 0 : (w - W * z) / 2) - P.left * zx, (snug ? 0 : (h - H * z) / 2) - P.top * zy];
-    const S = $("stage").getBoundingClientRect(), now = [venue.name, W, H, S.left, S.top, S.width, S.height, night()].join();
-    const cast = picture($("stage"), S.width * zx, S.height * zy);
-    o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, w, h); o.setTransform(...base); heads(); paint($("names"), 1); paint($("deck"), 1);
+    const L = layout(), S = L.S, w = canvas.width, h = canvas.height, now = [venue.name, ...L.stage, ...L.rest, S.width, S.height, night()].join();
+    const cast = picture($("stage"), S.width * L.z, S.height * L.z);
+    o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, w, h);
+    o.setTransform(...L.stage); heads(); o.setTransform(...L.rest); paint($("names"), 1); paint($("deck"), 1);
     if (now !== key) {
-      colors = {}; const back = await picture($("scene"), S.width * zx, S.height * zy), s = still.getContext("2d");
-      s.setTransform(1, 0, 0, 1, 0, 0); s.fillStyle = getComputedStyle(document.body).backgroundColor; s.fillRect(0, 0, w, h); s.setTransform(...base); s.drawImage(back, S.left, S.top, S.width, S.height); key = now;
+      colors = {}; const back = await picture($("scene"), S.width * L.z, S.height * L.z), s = still.getContext("2d");
+      s.setTransform(1, 0, 0, 1, 0, 0); s.fillStyle = getComputedStyle(document.body).backgroundColor; s.fillRect(0, 0, w, h);
+      s.save(); s.setTransform(...L.stage); corner(s, L); s.drawImage(back, S.left, S.top, S.width, S.height); s.restore(); key = now;
     }
     const pic = await cast;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(still, 0, 0); g.setTransform(...base); g.drawImage(pic, S.left, S.top, S.width, S.height); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(over, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(still, 0, 0); g.save(); g.setTransform(...L.stage); corner(g, L); g.drawImage(pic, S.left, S.top, S.width, S.height); g.restore();
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(over, 0, 0);
   }
   async function roll() { while (on) { const t = performance.now(); await shot().catch(() => {}); await new Promise(r => setTimeout(r, Math.max(4, 33 - performance.now() + t))); } }
   return { canvas, shot, roll, stop() { on = false; probe.remove(); } };
