@@ -20,7 +20,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;display:flex;flex-direction:column;min-height:540px;background:var(--deck);color:var(--ink);font:500 16px/1.4 Grandstander,"Trebuchet MS",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+body{margin:0;background:var(--deck);color:var(--ink);font:500 16px/1.4 Grandstander,"Trebuchet MS",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -28,21 +28,22 @@ button,input{font:inherit;color:inherit}
 </head>
 <body>
 
+<div id="frame">
 <style>
-main{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--sky1)}
-header{position:absolute;inset:0 0 auto;transition:color .3s;padding:12px 60px 0;text-align:center;pointer-events:none}
-h1{margin:0;font-weight:800;font-size:clamp(24px,7.6vw,32px);line-height:1.05}
-#hint{margin:4px auto 0;max-width:46ch;min-height:2.6em;line-height:1.3;font-size:15px;text-wrap:balance}
-@media(min-width:760px){header{padding:14px 110px 0;text-align:center}h1{font-size:clamp(34px,4.600vw,46px)}#hint{max-width:80ch;min-height:0;font-size:17px}}
+/* The whole page is one landscape 16:9 frame, scaled to fit the screen and turned on its side on a phone held upright */
+#frame{position:fixed;left:50%;top:50%;width:1024px;height:576px;display:grid;grid-template-columns:minmax(0,1fr) 316px;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;background:var(--deck);transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(var(--k,1));transform-origin:50% 50%}
+main{position:relative;grid-area:1/1;min-height:0;overflow:hidden;background:var(--sky1)}
+header{position:absolute;inset:0 0 auto;transition:color .3s;padding:12px 98px 0;text-align:center;pointer-events:none}
+h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
+#hint{margin:4px auto 0;max-width:46ch;line-height:1.3;font-size:16px;text-wrap:balance}
 #scene,#stage{position:absolute;inset:0;width:100%;height:100%;display:block}#stage{touch-action:none}
 :root[data-theme=dark] .dim{filter:brightness(.62) saturate(1.15)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dim{filter:brightness(.62) saturate(1.15)}}
-.tools{position:absolute;top:6px;display:flex;flex-direction:column;gap:6px}#made{left:5px}#tools{right:5px}
-.tools button{width:50px;height:54px;padding:4px 0 2px;border:0;border-radius:14px;background:var(--deck);color:var(--on);cursor:pointer;font-size:13px;font-weight:600;line-height:1.15;box-shadow:0 2px 6px #0004;font-variant-numeric:tabular-nums}
-.tools svg{display:block;width:27px;height:27px;margin:0 auto 2px}#place svg{width:42px;border-radius:7px}
+.tools{position:absolute;top:10px;display:flex;flex-direction:column;gap:8px}#made{left:10px}#tools{right:10px}
+.tools button{width:72px;height:60px;padding:4px 0 2px;border:0;border-radius:14px;background:var(--deck);color:var(--on);cursor:pointer;font-size:14px;font-weight:600;line-height:1.15;box-shadow:0 2px 6px #0004;font-variant-numeric:tabular-nums}
+.tools svg{display:block;width:30px;height:30px;margin:0 auto 2px}#place svg{width:56px;border-radius:7px}
 #rec[aria-pressed=true]{background:#b93a22}#rec[aria-pressed=true] svg{animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.45}}
 @media(hover:hover){.tools button:hover{filter:brightness(1.18)}}
-@media(min-width:760px){.tools{top:12px;gap:8px}#made{left:12px}#tools{right:12px}.tools button{width:72px;height:60px;font-size:14px}.tools svg{width:30px;height:30px}#place svg{width:56px}}
 .hall header{color:#fff}
 .singer{cursor:grab;outline:none}.singer:active{cursor:grabbing}
 .singer:focus-visible .ring{stroke:#fff}
@@ -71,16 +72,16 @@ h1{margin:0;font-weight:800;font-size:clamp(24px,7.6vw,32px);line-height:1.05}
 
 <style>
 /* Names and on/off chips sit in their own row under the stage, each below its singer */
-#names{background:var(--deck);color:var(--on);padding:9px 0 0;transition:background .3s}
+#names{grid-area:2/1;background:var(--deck);color:var(--on);padding:9px 0 2px;transition:background .3s}
 #plates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .plate{display:flex;flex-direction:column;align-items:center;padding:0 1px;text-align:center;line-height:1.12}
 .plate b,.plate i{max-width:100%;text-wrap:balance}
-.plate b{font-weight:600;font-size:14px}.plate i{margin-top:2px;font-size:13px;opacity:.85}
+.plate b{font-weight:600;font-size:16px}.plate i{margin-top:2px;font-size:14px;opacity:.85}
 .plate i u,.cards i u{font-style:normal;text-decoration:none}
 .plate i::after{content:"";display:block;height:6px}
 /* One mixer strip per voice: its name, sound on or off, and beside that its volume */
-.mix{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;column-gap:5px;width:100%;max-width:84px;margin-top:auto;padding:0 2px}
-.mix span{grid-column:1/-1;margin-bottom:3px;font-weight:600;font-size:14px}
+.mix{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;column-gap:5px;width:100%;max-width:124px;margin-top:auto;padding:0 2px}
+.mix span{grid-column:1/-1;margin-bottom:3px;font-weight:600;font-size:15px}
 .mix button{position:relative;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#ffffff2b;color:inherit;cursor:pointer;display:grid;place-items:center}
 .mix button::after{content:"";position:absolute;inset:-8px -3px -8px -6px}.mix svg{width:18px;height:18px}
 .mix [aria-pressed=true]{background:#b93a22}.plate:has([aria-pressed=true]) :is(b,i){opacity:.5}
@@ -91,28 +92,23 @@ h1{margin:0;font-weight:800;font-size:clamp(24px,7.6vw,32px);line-height:1.05}
 .line::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-6.500px;border-radius:50%;background:#fff}
 .line::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff}
 .mix .line{height:30px;touch-action:none}.mix .line::-webkit-slider-runnable-track{height:5px}.mix .line::-moz-range-track{height:5px}
-.mix .line::-webkit-slider-thumb{width:15px;height:15px;margin-top:-5px}.mix .line::-moz-range-thumb{width:15px;height:15px}
-@media(max-width:345px){.plate b,.plate i{overflow-wrap:anywhere}}
-@media(min-width:760px){.plate b{font-size:17px}.plate i{font-size:15px}.mix{grid-template-columns:32px auto minmax(0,1fr);column-gap:8px;max-width:210px}.mix span{grid-area:1/2;margin:0;font-size:15px}.mix button{grid-area:1/1;width:32px;height:32px}.mix .line::-webkit-slider-thumb{width:18px;height:18px;margin-top:-6.500px}.mix .line::-moz-range-thumb{width:18px;height:18px}}
+.mix .line::-webkit-slider-thumb{width:16px;height:16px;margin-top:-5.500px}.mix .line::-moz-range-thumb{width:16px;height:16px}
 </style>
 <div id="names"><div id="plates" role="group" aria-label="Nama penyanyi, suara hidup atau mati, dan volumenya"></div></div>
 
 <style>
-#deck{background:var(--deck);color:var(--on);padding:8px 16px 10px;transition:background .3s}
-#deck>*{max-width:1000px;margin:0 auto}
+#deck{grid-area:1/2/3/3;display:flex;flex-direction:column;justify-content:center;gap:16px;background:var(--deck);color:var(--on);padding:20px 18px;box-shadow:inset 1px 0 0 #ffffff24;transition:background .3s}
 #player{display:grid;grid-template-columns:48px minmax(0,1fr) auto;column-gap:12px;align-items:center}
 #go{width:48px;height:48px;border:0;border-radius:50%;background:#b93a22;color:#fff;cursor:pointer;display:grid;place-items:center}
 #go svg{width:25px;height:25px}#go[aria-pressed=true] .play,#go[aria-pressed=false] .pause{display:none}
 #time{font-size:14px;font-variant-numeric:tabular-nums}
-#score{position:relative;height:104px;margin:6px auto 0;overflow:hidden;border-radius:12px;background:#0000003d}
+#score{position:relative;flex:none;height:104px;overflow:hidden;border-radius:12px;background:#0000003d}
 #score svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #score text{fill:currentColor;font-size:16px;font-weight:600;text-anchor:middle}
 #score .lab{font-size:14px;opacity:.85}
 #score .now{fill:#ffd45e}#score .w{stroke:currentColor;stroke-width:1.400;fill:none}
-@media(max-height:640px){#score{height:26px}}
-#tune{display:flex;align-items:center;gap:8px 20px;font-size:15px}
+#tune{display:flex;flex-direction:column;align-items:stretch;gap:0;font-size:15px}
 #tune label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
-#tune label:first-child{flex:1;max-width:340px}
 #tempo{flex:1;width:60px;accent-color:var(--hot);height:44px;margin:0}
 #auto{width:22px;height:22px;accent-color:var(--hot);margin:0;flex:none}
 </style>
@@ -128,11 +124,13 @@ h1{margin:0;font-weight:800;font-size:clamp(24px,7.6vw,32px);line-height:1.05}
     <label for="auto"><input id="auto" type="checkbox" checked> Iringan otomatis</label>
   </div>
 </section>
+</div>
 
 <style>
 dialog{width:min(940px,100%);max-width:none;height:min(90%,860px);max-height:none;margin:auto auto 0;padding:0;border:0;border-radius:22px 22px 0 0;background:var(--sheet);color:var(--ink);overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#04161499}
 dialog :focus-visible{outline-color:#b93a22}
+html.turn dialog{inset:auto;left:50%;top:50%;margin:0;translate:-50% -50%;rotate:90deg}html.turn dialog:not(.pop){width:min(940px,calc(100vh - 16px));height:min(860px,calc(100vw - 16px));border-radius:22px}html.turn dialog.pop{max-height:calc(100vw - 32px)}
 .top{display:flex;align-items:center;gap:10px;padding:12px 8px 4px 16px}
 .top h2{flex:1;margin:0;font-weight:800;font-size:24px;line-height:1.1}
 .shut{width:44px;height:44px;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}.shut svg{width:22px;height:22px}
@@ -450,6 +448,15 @@ function release(i) {
 }
 
 /* ---------- Drawing ---------- */
+// The frame is scaled to fit the screen, and turned a quarter clockwise on a phone held upright
+const view = { k: 1, turn: false };
+function frameFit() {
+  const w = innerWidth, h = innerHeight, turn = h > w && matchMedia("(pointer:coarse)").matches, k = turn ? Math.min(h / 1024, w / 576) : Math.min(w / 1024, h / 576), f = $("frame").style;
+  view.k = k; view.turn = turn; f.setProperty("--k", k); f.setProperty("--r", turn ? "90deg" : "0deg"); document.documentElement.classList.toggle("turn", turn);
+}
+addEventListener("resize", frameFit); frameFit();
+// A pointer's place inside an element, in the element's own units whatever the scale and turn (k is 1 inside dialogs)
+const pin = (el, e, k = view.k) => { const r = el.getBoundingClientRect(); return view.turn ? [(e.clientY - r.top) / k, (r.right - e.clientX) / k] : [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
 const svg = $("stage"); let geo = null;
 const PIPE = 560;
 const singer = (v, i) => `<g class="singer" data-i="${i}" tabindex="0" role="slider" aria-label="${v.name}, ${state[i].who.short}. Panah untuk bernyanyi" aria-orientation="vertical" aria-valuemin="${v.lo}" aria-valuemax="${v.hi}" aria-valuenow="${v.lo}"><g class="lift">${pole(venue.pole)}<g class="chibi">${state[i].who.draw()}</g>
@@ -473,7 +480,7 @@ function forest(W, H, top, id) {
 }
 function layout() {
   const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
-  const strip = W < 760 ? 56 : W < 1200 ? 92 : 0, A = W - strip * 2, col = Math.min(A, 1000) / 4, cx = W / 2, top = document.querySelector("header").offsetHeight + 8; // strip: room for the buttons on either side
+  const strip = W < 600 ? 56 : W < 1200 ? 92 : 0, A = W - strip * 2, col = Math.min(A, 1000) / 4, cx = W / 2, top = document.querySelector("header").offsetHeight + 8; // strip: room for the buttons on either side
   const plates = $("plates"); const wide = Math.min(W, col * 4 + 44); plates.style.marginLeft = cx - wide / 2 + "px"; plates.style.width = wide + "px"; paintPlates(W);
   const foot = Math.max(H * .14, 58), ground = H - foot, V = ground / .86, s = Math.min(col / 118, (ground - top) * .38 / 122, 1.6);
   geo = { W, H, col, ground, s, rise: Math.max(40, ground - 14 * s - top - 128 * s * 1.1), x: [0, 1, 2, 3].map(i => cx + (i - 1.5) * col) };
@@ -549,8 +556,8 @@ strips.forEach(({ off, vol }, i) => {
 function paintPlates(W) {
   [...$("plates").children].forEach((p, i) => {
     const a = state[i].who, [b, t] = p.children, fit = (el, sizes) => { for (const z of sizes) { el.style.fontSize = z + "px"; if (el.scrollWidth <= el.clientWidth && el.scrollHeight <= z * 1.12 * 2 + (el === t ? 11 : 3)) break; } };
-    b.textContent = soften(W < 760 ? a.short : a.name); t.innerHTML = soften(latin(a));
-    fit(b, W < 760 ? [14, 13, 12] : [17]); fit(t, W < 760 ? [13, 12] : [15]);
+    b.textContent = soften(a.name); t.innerHTML = soften(latin(a));
+    fit(b, [16, 15, 14, 13]); fit(t, [14, 13, 12]);
   });
 }
 const clockOf = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
@@ -608,7 +615,7 @@ function moveScore(b) {
 }
 $("tempo").oninput = () => { if (song) { const b = beatNow(); anchorT = ctx.currentTime; anchorB = b; song.spb = spb(); } else paintTime(pos); };
 
-const local = e => { const r = svg.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const local = e => pin(svg, e);
 const pointers = new Map();
 svg.addEventListener("pointerdown", e => {
   if (!geo) return;

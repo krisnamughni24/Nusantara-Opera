@@ -12,7 +12,8 @@ Open `index.html` in a browser. There is nothing to install or build, so any sta
 - Choose from 71 animals, each with its scientific name.
 - Choose from 66 stages: 27 concert halls around the world, 38 landmarks (one for every Indonesian province) and the original forest.
 - Pick from 156 songs: 62 Indonesian, with at least one for every province, 74 from elsewhere, and 20 popular songs from 1892–1927 in a Pop category.
-- Set the volume of each voice, record the performance as audio only or as a landscape 16:9 video of the whole screen (everything except the corner buttons, with no pointer; on a tall phone screen the stage sits left and the controls right), write your own tune in Music Maker, and import or export MIDI.
+- The whole app is one fixed landscape 16:9 frame (stage on the left, controls on the right) that scales to fit any screen; on a phone held upright it turns on its side.
+- Set the volume of each voice, record the performance as audio only or as a 16:9 video of the whole frame (everything except the corner buttons, with no pointer), play the takes back and save them.
 - Every list is sorted A to Z within its category.
 - Songs and audio recordings keep playing when you switch to another tab. A video recording pauses, since a hidden page draws nothing, and so does any sound the device itself stops; coming back then shows a "Dijeda" box to carry on.
 

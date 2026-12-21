@@ -21,7 +21,7 @@ function sheet(id, title, body) {
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (tag === "button") n.type = "button"; return n; };
 
 /* ---------- Rec ---------- */
-const ASK = "Pilih yang mau direkam. Video merekam seluruh layar beserta suaranya, mendatar 16:9, tanpa tombol di pojok atas.";
+const ASK = "Pilih yang mau direkam. Video merekam seluruh layar 16:9 beserta suaranya, tanpa tombol di pojok atas.";
 const recbox = sheet("recbox", "Rekaman", `<p id="recnote" role="status"></p><div class="duo">
   <button id="recaudio" class="btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4M7.500 6v12M12 3v18M16.500 7v10M21 10v4"/></svg>Audio saja</button>
   <button id="recvideo" class="btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 11l7-4v10l-7-4z"/></svg>Video</button></div><div id="takes"></div>`);
@@ -36,7 +36,9 @@ let tape = null; const takes = [];
 // The still scenery is drawn once; the singers, titles, name row and every control are drawn each frame
 // from the live layout. A canvas never shows the pointer.
 function filmer() {
-  const page = () => document.body.getBoundingClientRect();
+  // Everything is measured in the frame's own units (1024 x 576), whatever its scale or turn on screen
+  const frame = $("frame"); let F = frame.getBoundingClientRect();
+  const flat = r => { const k = view.k, b = view.turn ? { left: (r.top - F.top) / k, top: (F.right - r.right) / k, width: r.height / k, height: r.width / k } : { left: (r.left - F.left) / k, top: (r.top - F.top) / k, width: r.width / k, height: r.height / k }; b.right = b.left + b.width; b.bottom = b.top + b.height; return b; };
   const canvas = el("canvas"), g = canvas.getContext("2d"), still = el("canvas"), over = el("canvas"), o = over.getContext("2d");
   canvas.width = still.width = over.width = 1280; canvas.height = still.height = over.height = 720;
   const probe = el("i"); probe.hidden = true; document.body.append(probe);
@@ -64,7 +66,7 @@ function filmer() {
     const put = (s, x, r) => { const m = o.measureText(s), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent; o.fillText(s, x, up === undefined ? r.top + r.height * .78 : r.top + (r.height - up - down) / 2 + up); };
     for (const m of t.data.matchAll(/\S+/g)) {
       range.setStart(t, m.index); range.setEnd(t, m.index + m[0].length); const lines = [], w = m[0]; let at = 0;
-      for (const r of range.getClientRects()) if (r.width) { const l = lines.find(l => Math.abs(l.r.top - r.top) < 2); if (!l) lines.push({ r, x: r.left, end: r.right }); else { l.x = Math.min(l.x, r.left); l.end = Math.max(l.end, r.right); } }
+      for (const r of [...range.getClientRects()].map(flat)) if (r.width) { const l = lines.find(l => Math.abs(l.r.top - r.top) < 2); if (!l) lines.push({ r, x: r.left, end: r.right }); else { l.x = Math.min(l.x, r.left); l.end = Math.max(l.end, r.right); } }
       lines.forEach((l, i) => {
         let k = w.length, best = Infinity; const last = i === lines.length - 1;
         if (!last) for (let j = at + 1; j < w.length; j++) { const d = Math.abs(wide(w.slice(at, j)) + (w[j - 1] === "\u00AD" ? wide("-") : 0) - (l.end - l.x)); if (d < best) { best = d; k = j; } }
@@ -74,7 +76,7 @@ function filmer() {
   }
   function slider(n, c, r, a) { // the page's own sliders, and the browser's plain one used for tempo
     const p = Math.min(1, Math.max(0, (n.value - n.min) / (n.max - n.min) || 0)), own = n.classList.contains("line"), small = !!n.closest(".mix");
-    const th = own ? (small ? 5 : 7) : 7, d = own ? (small ? (innerWidth >= 760 ? 18 : 15) : 20) : 16, hot = own || clear(c.accentColor) ? color("--hot") : c.accentColor;
+    const th = own ? (small ? 5 : 7) : 7, d = own ? (small ? 16 : 20) : 16, hot = own || clear(c.accentColor) ? color("--hot") : c.accentColor;
     const y = r.top + r.height / 2, x = r.left + d / 2 + p * (r.width - d);
     o.globalAlpha = a; box(r.left, y - th / 2, r.width, th, th / 2);
     if (own) { o.fillStyle = "#ffffff4d"; o.fill(); } else { o.fillStyle = "#3b3b3b"; o.fill(); o.strokeStyle = "#858585"; o.lineWidth = 1; o.stroke(); }
@@ -128,7 +130,7 @@ function filmer() {
   // Boxes, text, sliders and icons, in page order
   function paint(n, a) {
     const c = getComputedStyle(n); if (c.display === "none" || c.visibility === "hidden") return; a *= +c.opacity; if (!a) return;
-    const r = n.getBoundingClientRect();
+    const r = flat(n.getBoundingClientRect());
     if (n.tagName !== "INPUT" && r.width && r.height && !clear(c.backgroundColor)) { o.globalAlpha = a; o.fillStyle = c.backgroundColor; box(r.left, r.top, r.width, r.height, round(r, c)); o.fill(); }
     if (n instanceof SVGSVGElement) return vectors(n, r, a);
     if (n.tagName === "INPUT") return n.type === "checkbox" ? tick(n, c, r, a) : n.type === "range" ? slider(n, c, r, a) : 0;
@@ -139,35 +141,24 @@ function filmer() {
   function heads() { // the title, and the song line in place of any passing tip
     o.textAlign = "center"; o.textBaseline = "middle"; o.globalAlpha = 1;
     [[document.querySelector("h1"), "Nusantara Opera"], [$("hint"), `${cur.name}: ${cur.by}`]].forEach(([node, text]) => {
-      const c = getComputedStyle(node), r = node.getBoundingClientRect(), line = parseFloat(c.lineHeight), bits = text.split(" "); o.font = font(c); o.fillStyle = c.color;
+      const c = getComputedStyle(node), r = flat(node.getBoundingClientRect()), line = parseFloat(c.lineHeight), bits = text.split(" "); o.font = font(c); o.fillStyle = c.color;
       let rows = [text]; const wide = t => o.measureText(t).width;
       if (wide(text) > r.width) rows = bits.slice(1).map((_, k) => [bits.slice(0, k + 1).join(" "), bits.slice(k + 1).join(" ")]).sort((a, b) => Math.max(...a.map(wide)) - Math.max(...b.map(wide)))[0];
       rows.forEach((t, k) => o.fillText(t, r.left + r.width / 2, r.top + line * (k + .5)));
     });
   }
-  // Every take is landscape 16:9. A wide page is fitted whole; a tall one is set side by side,
-  // the stage on the left and the name row with the controls on the right, at one scale.
-  function layout() {
-    const P = page(), S = $("stage").getBoundingClientRect(), n = $("names").getBoundingClientRect(), d = $("deck").getBoundingClientRect(), w = canvas.width, h = canvas.height;
-    const at = (r, z, x, y) => [z, 0, 0, z, x - r.left * z, y - r.top * z];
-    if (P.width / P.height >= 1.25) { const z = Math.min(w / P.width, h / P.height), t = at(P, z, (w - P.width * z) / 2, (h - P.height * z) / 2); return { S, z, stage: t, rest: t, split: false }; }
-    const B = { left: Math.min(n.left, d.left), top: n.top, width: Math.max(n.right, d.right) - Math.min(n.left, d.left), height: d.bottom - n.top }, gap = 28;
-    const z = Math.min(h / S.height, (h - 40) / B.height, (w - gap * 3) / (S.width + B.width)), x = (w - (S.width + B.width) * z - gap) / 2;
-    return { S, z, stage: at(S, z, x, (h - S.height * z) / 2), rest: at(B, z, x + S.width * z + gap, (h - B.height * z) / 2), split: true };
-  }
-  const corner = (c, L) => { if (!L.split) return; const q = 18 / L.z; c.beginPath(); if (c.roundRect) c.roundRect(L.S.left, L.S.top, L.S.width, L.S.height, q); else c.rect(L.S.left, L.S.top, L.S.width, L.S.height); c.clip(); };
+  // The frame is already 16:9, so a take is the frame drawn at 1280 x 720
   async function shot() {
-    const L = layout(), S = L.S, w = canvas.width, h = canvas.height, now = [venue.name, ...L.stage, ...L.rest, S.width, S.height, night()].join();
-    const cast = picture($("stage"), S.width * L.z, S.height * L.z);
-    o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, w, h);
-    o.setTransform(...L.stage); heads(); o.setTransform(...L.rest); paint($("names"), 1); paint($("deck"), 1);
+    F = frame.getBoundingClientRect(); const w = canvas.width, h = canvas.height, z = w / 1024, base = [z, 0, 0, z, 0, 0];
+    const S = flat($("stage").getBoundingClientRect()), now = [venue.name, S.left, S.top, S.width, S.height, night()].join();
+    const cast = picture($("stage"), S.width * z, S.height * z);
+    o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, w, h); o.setTransform(...base); heads(); paint($("names"), 1); paint($("deck"), 1);
     if (now !== key) {
-      colors = {}; const back = await picture($("scene"), S.width * L.z, S.height * L.z), s = still.getContext("2d");
-      s.setTransform(1, 0, 0, 1, 0, 0); s.fillStyle = getComputedStyle(document.body).backgroundColor; s.fillRect(0, 0, w, h);
-      s.save(); s.setTransform(...L.stage); corner(s, L); s.drawImage(back, S.left, S.top, S.width, S.height); s.restore(); key = now;
+      colors = {}; const back = await picture($("scene"), S.width * z, S.height * z), s = still.getContext("2d");
+      s.setTransform(1, 0, 0, 1, 0, 0); s.fillStyle = getComputedStyle(frame).backgroundColor; s.fillRect(0, 0, w, h); s.setTransform(...base); s.drawImage(back, S.left, S.top, S.width, S.height); key = now;
     }
     const pic = await cast;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(still, 0, 0); g.save(); g.setTransform(...L.stage); corner(g, L); g.drawImage(pic, S.left, S.top, S.width, S.height); g.restore();
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(still, 0, 0); g.setTransform(...base); g.drawImage(pic, S.left, S.top, S.width, S.height);
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(over, 0, 0);
   }
   async function roll() { while (on) { const t = performance.now(); await shot().catch(() => {}); await new Promise(r => setTimeout(r, Math.max(4, 33 - performance.now() + t))); } }
@@ -261,7 +252,7 @@ function paintMaker() {
 }
 const trimNotes = () => { const n = steps(); draft.notes = draft.notes.filter(x => x.s < n).map(x => ({ ...x, l: Math.min(x.l, n - x.s) })); };
 $("rollgrid").addEventListener("click", e => {
-  const b = $("rollgrid").getBoundingClientRect(), s = Math.floor((e.clientX - b.left) / CW), r = Math.floor((e.clientY - b.top) / CH); if (s < 0 || s >= steps() || !ROWSET[r]) return;
+  const [x, y] = pin($("rollgrid"), e, 1), s = Math.floor(x / CW), r = Math.floor(y / CH); if (s < 0 || s >= steps() || !ROWSET[r]) return;
   const hit = draft.notes.find(x => x.r === r && s >= x.s && s < x.s + x.l);
   edit(() => {
     if (hit) return draft.notes.splice(draft.notes.indexOf(hit), 1);
