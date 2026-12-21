@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nusantara Opera</title>
-<meta name="claude:search" content="Mainan musik interaktif: empat satwa Indonesia bergaya chibi membentuk kuartet a cappella bas, tenor, alto, sopran. Tarik satwa untuk bernyanyi, atau putar 156 lagu Indonesia, dunia, dan pop lama dengan not angka empat suara yang berjalan. Ada katalog 71 satwa dan 66 venue, perekam audio dan video, Music Maker untuk menggubah lagu sendiri, serta buka dan simpan MIDI. Singing animals, choir toy, voice synthesizer, numbered notation, composer.">
+<meta name="claude:search" content="Mainan musik interaktif: empat satwa Indonesia bergaya chibi membentuk kuartet a cappella bas, tenor, alto, sopran. Tarik satwa untuk bernyanyi, atau putar 156 lagu Indonesia, dunia, pop lama, dan genre lain dengan not angka empat suara yang berjalan. Ada katalog 71 satwa dan 66 venue, perekam audio dan video, Music Maker untuk menggubah lagu sendiri, serta buka dan simpan MIDI. Singing animals, choir toy, voice synthesizer, numbered notation, composer.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -710,7 +710,7 @@ const singers = catalogue("cat", { title: "Pilih satwa", ask: "Cari nama satwa",
   card: a => `<svg viewBox="-75 -150 150 160" aria-hidden="true">${a.draw()}</svg>${a.name}<i>${latin(a).replace(/[A-Za-z]{13,}/g, w => SPLIT[w] || w)}</i>` });
 const places = catalogue("vcat", { title: "Pilih venue", ask: "Cari venue, kota, atau negara", about: "Wilayah", groups: VENUES, grid: "wide", heading: g => g.kind, text: v => [v.name, v.place, v.type, v.kind].join(" "), pick: move,
   card: (v, id) => `<svg viewBox="0 0 400 270" aria-hidden="true">${photo(v, "v" + id)}</svg>${v.name}<i>${v.place}<br>${v.type}</i>` });
-const songs = catalogue("scat", { title: "Pilih lagu", ask: "Cari judul atau asal lagu", about: "Kategori", groups: SETS.map(([kind, list]) => ({ kind, list: list.map(s => Object.assign(s, { kind })) })), every: false, grid: "lines", heading: g => "Lagu " + g.kind, text: s => s.name + " " + s.by, pick: load,
+const songs = catalogue("scat", { title: "Pilih lagu", ask: "Cari judul atau asal lagu", about: "Kategori", groups: SETS.map(([kind, list]) => ({ kind, list: list.map(s => Object.assign(s, { kind })) })), every: false, grid: "lines", heading: g => g.kind === "More" ? "More: pop lama dan genre lain" : "Lagu " + g.kind, text: s => s.name + " " + s.by, pick: load,
   card: s => `${s.name}<i>${s.by}</i><u>${clockOf(s.len * 60 / s.bpm)}</u>` });
 
 // Picking an animal asks which voice it should sing; the voices themselves never change
