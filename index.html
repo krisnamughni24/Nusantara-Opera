@@ -180,6 +180,20 @@ dialog :focus-visible{outline-color:#b93a22}
 <dialog id="recbox" aria-labelledby="recboxTitle"></dialog>
 <dialog id="makebox" aria-labelledby="makeboxTitle"></dialog>
 <dialog id="midibox" aria-labelledby="midiboxTitle"></dialog>
+<style>
+dialog.pop{width:min(360px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 32px);margin:auto;padding:24px 20px 20px;border-radius:22px;align-items:center;text-align:center;overflow:auto}
+.pop .badge{flex:none;width:56px;height:56px;margin-bottom:10px}
+.pop h2{margin:0 0 6px;font-weight:800;font-size:26px;line-height:1.1}
+.pop p{margin:0 0 4px;max-width:30ch}.pop .where{font-weight:600;font-variant-numeric:tabular-nums}.pop .where[hidden]{display:none}
+.pair{display:grid;gap:10px;width:100%;margin-top:16px}.pair svg{flex:none;width:18px;height:18px}
+</style>
+<dialog id="restbox" class="pop" aria-labelledby="restTitle" aria-describedby="restsay">
+  <svg class="badge" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#b93a22"/><rect x="15.500" y="14" width="6" height="20" rx="2" fill="#fff"/><rect x="26.500" y="14" width="6" height="20" rx="2" fill="#fff"/></svg>
+  <h2 id="restTitle">Dijeda</h2>
+  <p id="restsay"></p>
+  <p id="restwhere" class="where"></p>
+  <div class="pair"><button id="restgo" class="btn" type="button" autofocus><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.500v13l10.500-6.500z" fill="currentColor"/></svg>Lanjutkan</button><button id="restno" class="btn soft" type="button">Tutup</button></div>
+</dialog>
 
 <script src="satwa.js"></script>
 <script src="venue.js"></script>
@@ -614,7 +628,33 @@ svg.addEventListener("keydown", e => {
 });
 svg.addEventListener("keyup", e => { const g = e.target.closest(".singer"); if (g && state[+g.dataset.i].held === "key") release(+g.dataset.i); });
 svg.addEventListener("focusout", e => { const g = e.target.closest && e.target.closest(".singer"); if (g && state[+g.dataset.i].held === "key") release(+g.dataset.i); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { state.forEach((s, i) => s.held && release(i)); pause(); } });
+
+/* ---------- Leaving the tab pauses the song and any take; coming back asks whether to carry on ---------- */
+const rest = { song: null, taping: false, tape: null }; // studio.js hands its recorder over as rest.tape
+document.addEventListener("visibilitychange", () => {
+  const box = $("restbox");
+  if (document.hidden) {
+    state.forEach((s, i) => s.held && release(i));
+    if (song) { rest.song = song; pause(); }
+    if (rest.tape && rest.tape.hide()) rest.taping = true;
+  } else if ((rest.song || rest.taping) && !box.open) {
+    const what = rest.song && rest.taping ? "Lagu dan rekaman" : rest.taping ? "Rekaman" : "Lagu";
+    $("restsay").textContent = what + " berhenti sejenak karena kamu pindah tab.";
+    $("restwhere").hidden = !rest.song; $("restwhere").textContent = rest.song ? `${cur.name} · ${$("time").textContent}` : "";
+    $("restno").textContent = rest.taping ? "Selesai merekam" : "Tutup";
+    box.showModal();
+  }
+});
+// go: true carries on, "stop" ends the take, false leaves the song paused while a take carries on
+function back(go) {
+  const s = rest.song, t = rest.taping; rest.song = null; rest.taping = false;
+  if ($("restbox").open) $("restbox").close();
+  if (t && rest.tape) go === "stop" ? rest.tape.stop() : rest.tape.show();
+  if (go === true && s && s === cur) start(pos);
+}
+$("restgo").onclick = () => back(true);
+$("restno").onclick = () => back(rest.taping ? "stop" : false);
+$("restbox").addEventListener("close", () => back(false));
 
 /* ---------- Catalogues: singers by kind of animal, venues by region, songs by origin ---------- */
 const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");

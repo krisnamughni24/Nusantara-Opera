@@ -73,14 +73,16 @@ async function record(kind) {
   recbox.close(); const dest = ctx.createMediaStreamDestination(), late = ctx.createDelay(1), camera = film ? filmer() : null, parts = [], name = cur.name, face = $("rec").querySelector("span");
   late.delayTime.value = film ? Math.min(.6, (ctx.outputLatency || ctx.baseLatency || 0) + .03) : 0; // the picture follows what the speaker plays
   choir.out.connect(late).connect(dest); tape = { stop() {} }; let r = null, type = "", tick = 0, t0 = 0;
-  const end = () => { clearInterval(tick); choir.out.disconnect(late); if (camera) camera.stop(); tape = null; face.textContent = "Rec"; $("rec").setAttribute("aria-pressed", false); $("rec").setAttribute("aria-label", "Rekam audio atau video"); };
+  const end = () => { clearInterval(tick); rest.tape = null; choir.out.disconnect(late); if (camera) camera.stop(); tape = null; face.textContent = "Rec"; $("rec").setAttribute("aria-pressed", false); $("rec").setAttribute("aria-label", "Rekam audio atau video"); };
   try {
     if (camera) { await document.fonts.ready; await camera.shot(); camera.roll(); }
     const stream = film ? new MediaStream([...camera.canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]) : dest.stream;
     for (type of can) try { r = new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 160000, videoBitsPerSecond: 3000000 }); r.start(1000); break; } catch (e) { r = null; }
     if (!r) throw new Error("recorder");
   } catch (e) { end(); return no(); }
-  t0 = Date.now(); tape = r; tick = setInterval(() => { const s = (Date.now() - t0) / 1000; face.textContent = clockOf(s); if (s > max) r.state === "recording" && r.stop(); }, 250);
+  t0 = Date.now(); tape = r; let since = 0; // while the page is hidden the take holds still, and its clock with it
+  rest.tape = { hide() { if (r.state !== "recording") return false; r.pause(); since = Date.now(); return true; }, show() { if (r.state === "paused") { t0 += Date.now() - since; r.resume(); } }, stop() { this.show(); r.stop(); } };
+  tick = setInterval(() => { if (r.state !== "recording") return; const s = (Date.now() - t0) / 1000; face.textContent = clockOf(s); if (s > max) r.state === "recording" && r.stop(); }, 250);
   r.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
   r.onstop = () => {
     const sec = (Date.now() - t0) / 1000; end(); pause();

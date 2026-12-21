@@ -14,6 +14,7 @@ Open `index.html` in a browser. There is nothing to install or build, so any sta
 - Pick from 105 songs: 62 Indonesian, with at least one for every province, and 43 from elsewhere.
 - Set the volume of each voice, record the performance as audio only or as a video of the stage, write your own tune in Music Maker, and import or export MIDI.
 - Every list is sorted A to Z within its category.
+- Switching to another tab pauses the song and any recording; coming back shows a "Dijeda" box to carry on.
 
 ## Files
 
