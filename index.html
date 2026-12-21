@@ -20,7 +20,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--deck);color:var(--ink);font:500 16px/1.4 Grandstander,"Trebuchet MS",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+body{margin:0;background:color-mix(in srgb,var(--deck) 62%,#000);transition:background .3s;color:var(--ink);font:500 16px/1.4 Grandstander,"Trebuchet MS",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -31,7 +31,7 @@ button,input{font:inherit;color:inherit}
 <div id="frame">
 <style>
 /* The whole page is one landscape 16:9 frame, scaled to fit the screen and turned on its side on a phone held upright */
-#frame{position:fixed;left:50%;top:50%;width:1024px;height:576px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;overflow:hidden;background:var(--deck);transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(var(--k,1));transform-origin:50% 50%}
+#frame{position:fixed;left:50%;top:50%;width:1024px;height:576px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;overflow:hidden;background:var(--deck);transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(var(--k,1));transform-origin:50% 50%;box-shadow:0 0 44px #0007}
 main{position:relative;grid-area:1/1;min-height:0;overflow:hidden;background:var(--sky1)}
 header{position:absolute;inset:0 0 auto;transition:color .3s;padding:12px 98px 0;text-align:center;pointer-events:none}
 h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
@@ -127,42 +127,41 @@ h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
 </div>
 
 <style>
-dialog{width:min(940px,100%);max-width:none;height:min(90%,860px);max-height:none;margin:auto auto 0;padding:0;border:0;border-radius:22px 22px 0 0;background:var(--sheet);color:var(--ink);overflow:hidden}
+dialog{position:fixed;inset:auto;left:50%;top:50%;width:920px;max-width:none;height:544px;max-height:none;margin:0;padding:0;border:0;border-radius:22px;background:var(--sheet);color:var(--ink);overflow:hidden;transform-origin:0 0;transform:rotate(var(--r,0deg)) scale(var(--k,1)) translate(-50%,-50%);box-shadow:0 18px 48px #0006}
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#04161499}
 dialog :focus-visible{outline-color:#b93a22}
-html.turn dialog{inset:auto;left:50%;top:50%;margin:0;translate:-50% -50%;rotate:90deg}html.turn dialog:not(.pop){width:min(940px,calc(100vh - 16px));height:min(860px,calc(100vw - 16px));border-radius:22px}html.turn dialog.pop{max-height:calc(100vw - 32px)}
-.top{display:flex;align-items:center;gap:10px;padding:12px 8px 4px 16px}
-.top h2{flex:1;margin:0;font-weight:800;font-size:24px;line-height:1.1}
+.top{display:flex;align-items:center;gap:12px;padding:10px 10px 6px 18px;flex:none}.top .find{order:1}.top .shut{order:2}
+.top h2{flex:1 0 auto;margin:0;font-weight:800;font-size:24px;line-height:1.1}
 .shut{width:44px;height:44px;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}.shut svg{width:22px;height:22px}
-.find{display:block;width:calc(100% - 32px);margin:4px 16px 8px;height:44px;padding:0 14px;border:2px solid var(--rim);border-radius:14px;background:var(--card);font-size:16px;-webkit-user-select:text;user-select:text}
-.kinds{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;flex:none;scrollbar-width:none}
+.find{display:block;flex:0 1 400px;min-width:0;width:auto;margin:0;height:44px;padding:0 14px;border:2px solid var(--rim);border-radius:14px;background:var(--card);font-size:16px;-webkit-user-select:text;user-select:text}
+.kinds{display:flex;gap:6px;overflow-x:auto;padding:0 18px 10px;flex:none;scrollbar-width:none}
 .kinds button{flex:none;min-height:44px;padding:0 13px;border:0;border-radius:22px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px}
 .kinds [aria-pressed=true]{background:#b93a22;color:#fff}
-.list{flex:1;overflow-y:auto;padding:0 16px 24px;overscroll-behavior:contain}
+.list{flex:1;overflow-y:auto;padding:0 18px 20px;overscroll-behavior:contain}
 .list h3{margin:10px 0 8px;font-weight:800;font-size:19px;line-height:1.2}.list h3 i{font-weight:500;font-size:15px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
 .cards button{position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding:6px 4px 9px;border:3px solid transparent;border-radius:16px;background:var(--card);cursor:pointer;font-size:14px;line-height:1.15;font-weight:600;content-visibility:auto;contain-intrinsic-size:98px 150px}
 .cards svg{display:block;width:100%;flex:none;height:94px;margin-bottom:6px;border-radius:11px;background:var(--pic)}.cards .mouth{display:none}
 .cards i{display:block;margin-top:2px;font-weight:500;font-size:13px;overflow-wrap:anywhere}
 .cards [aria-current=true]{border-color:#b93a22}
 .cards em{position:absolute;top:5px;left:5px;padding:2px 7px;border-radius:9px;background:#b93a22;color:#fff;font-style:normal;font-size:13px}
-@media(min-width:620px){.cards{grid-template-columns:repeat(auto-fill,minmax(122px,1fr))}}
 .find::placeholder{color:inherit;opacity:.7}
 .list [hidden]{display:none}.none{padding:24px 0;text-align:center}
-.wide{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
-@media(min-width:620px){.wide{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+.wide{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 .wide svg{height:auto}.wide i{font-style:normal}
 .lines{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
 .lines button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;min-height:58px;padding:8px 14px;text-align:left;font-size:16px;line-height:1.2;contain-intrinsic-size:290px 58px}
 .lines i{font-style:normal;font-size:14px}.lines i::first-letter{text-transform:uppercase}.lines u{grid-area:1/2/3/3;text-decoration:none;font-weight:500;font-size:14px;font-variant-numeric:tabular-nums}
-.pane{flex:1;overflow:auto;padding:4px 16px 24px;overscroll-behavior:contain}.pane p{margin:0 0 12px;max-width:62ch}.pane h3{margin:18px 0 8px;font-weight:800;font-size:19px;line-height:1.2}
+.pane{flex:1;overflow:auto;padding:4px 18px 20px;overscroll-behavior:contain}.pane p{margin:0 0 12px;max-width:62ch}.pane h3{margin:18px 0 8px;font-weight:800;font-size:19px;line-height:1.2}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:4px 18px;border:0;border-radius:23px;background:#b93a22;color:#fff;cursor:pointer;font-weight:600;font-size:16px;line-height:1.15;text-align:center}.btn.soft{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--rim)}.btn:disabled{opacity:.5;cursor:default}.btn[hidden]{display:none}
 .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
-.take{padding:12px 14px;margin:0 0 10px;border-radius:16px;background:var(--card)}.take b{display:block;font-weight:600;margin-bottom:8px}.take audio,.take video{display:block;width:100%;height:44px;margin-bottom:10px}.take video{height:auto;max-height:56vh;border-radius:12px;background:#000}
+.take{padding:12px 14px;margin:0 0 10px;border-radius:16px;background:var(--card)}.take b{display:block;font-weight:600;margin-bottom:8px}.take audio,.take video{display:block;width:100%;height:44px;margin-bottom:10px}.take video{height:auto;max-height:300px;border-radius:12px;background:#000}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;margin:0 0 16px}.duo svg{width:22px;height:22px;flex:none}
 .picks{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px}.picks fieldset{margin:0;padding:0;border:0;min-width:0}.picks legend{padding:0 0 4px;font-size:14px}.picks div{display:flex;gap:4px;flex-wrap:wrap}
 .picks button{min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:14px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px}.picks [aria-pressed=true]{background:#b93a22;color:#fff}
 .roll{display:flex;margin:0 0 12px;border-radius:14px;background:var(--card);overflow:hidden}.roll>svg{flex:none;width:34px}.roll>div{flex:1;overflow-x:auto;overscroll-behavior-x:contain}.roll svg{display:block}.roll text{fill:currentColor;font-size:16px;font-weight:600;text-anchor:middle}
+#recbox,#midibox{width:640px;height:fit-content;max-height:544px}dialog *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 35%,transparent) transparent}#recbox .pane,#midibox .pane{padding-bottom:22px}.mkr .acts{flex-wrap:nowrap}.mkr .named{flex:1 1 0;min-width:0}
+#makebox .pane{display:flex;overflow:hidden;padding-bottom:14px}.mk{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:18px;min-height:0}.mkl{min-width:0;display:flex;flex-direction:column}.mkl .acts{margin:0}.mkr{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:6px}.mkr>p:first-child{margin:0 0 12px;font-size:15px}
 .roll .cell{cursor:pointer}.named{flex:1 1 200px;height:46px;padding:0 14px;border:2px solid var(--rim);border-radius:14px;background:var(--card);font-size:16px;-webkit-user-select:text;user-select:text}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.btn:focus-within{outline:3px solid #b93a22;outline-offset:2px}
 .role{flex:none;padding:10px 16px 14px;background:var(--card);box-shadow:0 -4px 16px #0003}.role[hidden]{display:none}
@@ -179,7 +178,7 @@ html.turn dialog{inset:auto;left:50%;top:50%;margin:0;translate:-50% -50%;rotate
 <dialog id="makebox" aria-labelledby="makeboxTitle"></dialog>
 <dialog id="midibox" aria-labelledby="midiboxTitle"></dialog>
 <style>
-dialog.pop{width:min(360px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 32px);margin:auto;padding:24px 20px 20px;border-radius:22px;align-items:center;text-align:center;overflow:auto}
+dialog.pop{width:360px;height:fit-content;max-height:512px;margin:0;padding:24px 20px 20px;border-radius:22px;align-items:center;text-align:center;overflow:auto}
 .pop .badge{flex:none;width:56px;height:56px;margin-bottom:10px}
 .pop h2{margin:0 0 6px;font-weight:800;font-size:26px;line-height:1.1}
 .pop p{margin:0 0 4px;max-width:30ch}.pop .where{font-weight:600;font-variant-numeric:tabular-nums}.pop .where[hidden]{display:none}
@@ -452,7 +451,7 @@ function release(i) {
 const view = { k: 1, turn: false };
 function frameFit() {
   const w = innerWidth, h = innerHeight, turn = h > w && matchMedia("(pointer:coarse)").matches, k = turn ? Math.min(h / 1024, w / 576) : Math.min(w / 1024, h / 576), f = $("frame").style;
-  view.k = k; view.turn = turn; f.setProperty("--k", k); f.setProperty("--r", turn ? "90deg" : "0deg"); document.documentElement.classList.toggle("turn", turn);
+  view.k = k; view.turn = turn; for (const t of [f, document.documentElement.style]) { t.setProperty("--k", k); t.setProperty("--r", turn ? "90deg" : "0deg"); } document.documentElement.classList.toggle("turn", turn);
 }
 addEventListener("resize", frameFit); frameFit();
 // A pointer's place inside an element, in the element's own units whatever the scale and turn (k is 1 inside dialogs)
@@ -680,8 +679,8 @@ const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "
 function catalogue(id, { title, ask, about, groups, heading, card, text, grid, pick, every = true, keep = false }) {
   groups = groups.map(g => ({ ...g, list: g.list.slice().sort((a, b) => a.name.localeCompare(b.name, "id", { sensitivity: "base", numeric: true })) })); // A to Z within each category
   const box = $(id), all = groups.flatMap(g => g.list), get = c => box.querySelector("." + c); let kind = "", cards = [];
-  box.innerHTML = `<div class="top"><h2 id="${id}Title">${title}</h2><button class="shut" type="button" aria-label="Tutup katalog"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>
-    <input class="find" id="${id}Find" type="search" placeholder="${ask}" aria-label="${ask}" autocomplete="off">
+  box.innerHTML = `<div class="top"><h2 id="${id}Title">${title}</h2><button class="shut" type="button" aria-label="Tutup katalog"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+    <input class="find" id="${id}Find" type="search" placeholder="${ask}" aria-label="${ask}" autocomplete="off"></div>
     <div class="kinds" role="group" aria-label="${about}">${[...(every ? [["", "Semua", all.length]] : []), ...groups.map(g => [g.kind, g.kind, g.list.length])].map(([k, n, c]) => `<button type="button" data-k="${k}" aria-pressed="${!k}">${n} ${c}</button>`).join("")}</div><div class="list"></div>`;
   const chips = [...get("kinds").children], find = get("find"), list = get("list");
   function build() {

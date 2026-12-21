@@ -210,13 +210,14 @@ const keep = (k, v) => { try { if (v === undefined) return JSON.parse(localStora
 const sound = d => d && Array.isArray(d.notes) && d.bars > 0 && d.bars <= 32 && [2, 3, 4].includes(d.beats);
 let draft = keep("nusantara-opera-draf"), shelf = keep("nusantara-opera-lagu"), past = [], len = 2, made = null;
 if (!sound(draft)) draft = sample(); if (!Array.isArray(shelf)) shelf = []; shelf = shelf.filter(sound);
-const makebox = sheet("makebox", "Music Maker", `<p>Ketuk petak untuk menulis melodi sopran, ketuk not untuk menghapusnya. Bas, tenor, dan alto mengiringi sendiri.</p>
-  <div class="picks"><fieldset><legend>Panjang not (ketuk)</legend><div id="lens"></div></fieldset></div>
+const makebox = sheet("makebox", "Music Maker", `<div class="mk"><div class="mkl">
   <div class="roll"><svg id="rollkeys" aria-hidden="true"></svg><div id="rollview" tabindex="0" aria-label="Petak melodi, geser ke samping"><svg id="rollgrid"></svg></div></div>
-  <div class="acts"><button id="hear" class="btn" type="button">Dengarkan</button><button id="show" class="btn soft" type="button">Ke panggung</button><button id="undo" class="btn soft" type="button">Urungkan</button><button id="wipe" class="btn soft" type="button">Kosongkan</button></div>
+  <div class="acts"><button id="hear" class="btn" type="button">Dengarkan</button><button id="show" class="btn soft" type="button">Ke panggung</button><button id="undo" class="btn soft" type="button">Urungkan</button><button id="wipe" class="btn soft" type="button">Kosongkan</button></div></div>
+  <div class="mkr"><p>Ketuk petak untuk menulis melodi sopran, ketuk not untuk menghapusnya. Bas, tenor, dan alto mengiringi sendiri.</p>
+  <div class="picks"><fieldset><legend>Panjang not (ketuk)</legend><div id="lens"></div></fieldset></div>
   <div class="picks"><fieldset><legend>Gaya iringan</legend><div id="styles"></div></fieldset><fieldset><legend>Birama</legend><div id="metre"></div></fieldset><fieldset><legend id="barsof"></legend><div><button id="less" type="button" aria-label="Kurangi satu birama">−</button><button id="more" type="button" aria-label="Tambah satu birama">+</button></div></fieldset></div>
   <div class="acts"><label class="vh" for="tune-name">Judul lagu</label><input id="tune-name" class="named" maxlength="40" autocomplete="off" placeholder="Judul lagu"><button id="keep" class="btn soft" type="button">Simpan di sini</button></div>
-  <p id="makenote" role="status"></p><div id="shelf"></div>`);
+  <p id="makenote" role="status"></p><div id="shelf"></div></div></div>`);
 const steps = () => draft.bars * draft.beats * 2;
 // Picks the chord that covers most of the melody in each half bar, ending at home
 function chordsFor(ev) {
@@ -252,7 +253,7 @@ function paintMaker() {
 }
 const trimNotes = () => { const n = steps(); draft.notes = draft.notes.filter(x => x.s < n).map(x => ({ ...x, l: Math.min(x.l, n - x.s) })); };
 $("rollgrid").addEventListener("click", e => {
-  const [x, y] = pin($("rollgrid"), e, 1), s = Math.floor(x / CW), r = Math.floor(y / CH); if (s < 0 || s >= steps() || !ROWSET[r]) return;
+  const [x, y] = pin($("rollgrid"), e), s = Math.floor(x / CW), r = Math.floor(y / CH); if (s < 0 || s >= steps() || !ROWSET[r]) return;
   const hit = draft.notes.find(x => x.r === r && s >= x.s && s < x.s + x.l);
   edit(() => {
     if (hit) return draft.notes.splice(draft.notes.indexOf(hit), 1);
