@@ -56,6 +56,7 @@ h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
 #toast{position:absolute;left:50%;top:104px;z-index:5;transform:translateX(-50%);max-width:460px;padding:10px 16px;border-radius:14px;background:var(--deck);color:var(--on);font-size:15px;text-align:center;box-shadow:0 4px 14px #0005;pointer-events:none}#toast[hidden]{display:none}
 #rec[aria-pressed=true]{background:#b93a22}#rec[aria-pressed=true] svg{animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.45}}
 @media(hover:hover){.tools button:hover{filter:brightness(1.18)}}
+main:not(.hall) header{text-shadow:0 0 6px light-dark(#ffffffd0,#0c1438d0),0 0 14px light-dark(#ffffff90,#0c143890)}
 .hall header{color:#fff}
 .singer{cursor:grab;outline:none}.singer:active{cursor:grabbing}
 .singer:focus-visible .ring{stroke:#fff}
@@ -76,7 +77,7 @@ h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
     <button id="screen" class="fsb" type="button" aria-pressed="false" aria-label="Layar penuh"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="fs-in" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 9V3.500H9M15 3.500h5.500V9M20.500 15v5.500H15M9 20.500H3.500V15"/></g><g class="fs-out" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.500V9H3.500M20.500 9H15V3.500M15 20.500V15h5.500M3.500 15H9v5.500"/></g></svg>Layar</button>
   </div>
   <div id="tools" class="tools">
-    <button id="place" type="button" aria-label="Ganti venue"><svg viewBox="0 18 400 235" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>Venue</button>
+    <button id="place" type="button" aria-label="Ganti venue"><svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>Venue</button>
     <button id="cast" type="button" aria-label="Ganti satwa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="5.200" cy="11" rx="2.200" ry="2.900"/><ellipse cx="9.500" cy="6" rx="2.200" ry="3"/><ellipse cx="14.500" cy="6" rx="2.200" ry="3"/><ellipse cx="18.800" cy="11" rx="2.200" ry="2.900"/><path d="M12 11c3 0 5.800 3.600 5.800 6.400 0 2-1.500 3.100-3.200 2.900-1-.1-1.700-.4-2.600-.4s-1.600.3-2.600.4c-1.700.2-3.200-.9-3.200-2.900C6.200 14.600 9 11 12 11z"/></svg>Satwa</button>
     <button id="book" type="button" aria-label="Pilih lagu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.500V5l10.500-2v12.500"/><path d="M9 9l10.500-2"/><ellipse cx="6.300" cy="17.800" rx="2.700" ry="2.300" fill="currentColor"/><ellipse cx="16.800" cy="15.800" rx="2.700" ry="2.300" fill="currentColor"/></svg>Lagu</button>
   </div>
@@ -495,7 +496,7 @@ function layout() {
   geo.ground -= 14 * s;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const back = $("scene"), y = V * .8; back.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  back.innerHTML = backdrop(venue, W, V, y, Math.min(W / 420, (y - top) / 238, 1.7), "sky", top, cx);
+  back.innerHTML = backdrop(venue, W, V, y, Math.min(W / 420, (y - 44) / 238, 1.7), "sky", top, cx);
   svg.innerHTML = VOICES.map(singer).join("") + `<g transform="translate(0 ${H - foot / .14})">${foreground(venue, W, foot / .14)}</g>`;
   $("start").style.left = cx + "px"; $("start").style.bottom = (foot - 46) / 2 + "px";
   parts = [...svg.querySelectorAll(".singer")].map((g, i) => {
@@ -717,7 +718,7 @@ function catalogue(id, { title, ask, about, groups, heading, card, text, grid, p
 const singers = catalogue("cat", { title: "Pilih satwa", ask: "Cari nama satwa", about: "Jenis satwa", groups: SATWA, grid: "", heading: g => `${g.kind} <i>(${g.latin})</i>`, text: a => a.name + " " + a.sci, pick: askRole, keep: true,
   card: a => `<svg viewBox="-75 -150 150 160" aria-hidden="true">${a.draw()}</svg>${a.name}<i>${latin(a).replace(/[A-Za-z]{13,}/g, w => SPLIT[w] || w)}</i>` });
 const places = catalogue("vcat", { title: "Pilih venue", ask: "Cari venue, kota, atau negara", about: "Wilayah", groups: VENUES, grid: "wide", heading: g => g.kind, text: v => [v.name, v.place, v.type, v.kind].join(" "), pick: move,
-  card: (v, id) => `<svg viewBox="0 0 400 270" aria-hidden="true">${photo(v, "v" + id)}</svg>${v.name}<i>${v.place}<br>${v.type}</i>` });
+  card: (v, id) => `<svg viewBox="0 0 400 225" aria-hidden="true">${photo(v, "v" + id)}</svg>${v.name}<i>${v.place}<br>${v.type}</i>` });
 const songs = catalogue("scat", { title: "Pilih lagu", ask: "Cari judul atau asal lagu", about: "Kategori", groups: SETS.map(([kind, list]) => ({ kind, list: list.map(s => Object.assign(s, { kind })) })), every: false, grid: "lines", heading: g => g.kind === "More" ? "More: pop lama dan genre lain" : "Lagu " + g.kind, text: s => s.name + " " + s.by, pick: load,
   card: s => `${s.name}<i>${s.by}</i><u>${clockOf(s.len * 60 / s.bpm)}</u>` });
 

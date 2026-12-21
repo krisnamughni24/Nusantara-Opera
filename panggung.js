@@ -162,5 +162,5 @@ function inside(v, W, H, y, k, id, top, cx) {
   <g transform="translate(${cx} ${y}) scale(${k})">${v.l(hy)}${glow(v.w.levels, v.w.band)}</g>
   <defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#000" stop-opacity=".72"/><stop offset=".62" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect width="${W}" height="${top * 1.45}" fill="url(#${id})"/>`;
 }
-const photo = (v, id) => v.forest ? forest(400, 270, 10, id) : venueScene(v, 400, 270, 238, 1, id);
-const backdrop = (v, W, H, y, k, id, top, cx) => v.forest ? forest(W, H, top, id) : v.w ? inside(v, W, H, y, k, id, top, cx) : venueScene(v, W, H, H * .71, Math.min(W / 400, (H * .71 - top) / 232, 1.7), id, top, cx) + `<rect width="${W}" height="${H}" fill="var(--haze)"/>`;
+const photo = (v, id) => v.forest ? forest(400, 225, 8, id) : venueScene(v, 400, 225, 204, .8, id); // 16:9, like the stage; the tallest landmark is 244 high
+const backdrop = (v, W, H, y, k, id, top, cx) => v.forest ? forest(W, H, top, id) : v.w ? inside(v, W, H, y, k, id, top, cx) : venueScene(v, W, H, H * .71, Math.min(W / 400, (H * .71 - 44) / 244, 1.7), id, top, cx) + `<rect width="${W}" height="${H}" fill="var(--haze)"/>`;
