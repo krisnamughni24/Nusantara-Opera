@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-/* The tools on the left: Rec records the sound or a video of the stage, Music Maker writes a tune, MIDI opens and saves .mid files.
+/* The tools on the left: Rec records the sound or a video of the stage, MIDI opens and saves .mid files, Layar goes full screen.
    Runs after the main script and uses its player (load, start, pause, cur, song, ctx, choir, say). */
 let saver = null; // how files are saved; null where a page may not save
 const alone = !(window.claude && claude.use); // outside claude.ai the browser downloads the file itself
@@ -36,9 +36,9 @@ let tape = null; const takes = [];
 // The still scenery is drawn once; the singers, titles, name row and every control are drawn each frame
 // from the live layout. A canvas never shows the pointer.
 function filmer() {
-  // Everything is measured in the frame's own units (1024 x 576), whatever its scale or turn on screen
+  // Everything is measured in the frame's own units (1024 x 576), whatever its scale on screen
   const frame = $("frame"); let F = frame.getBoundingClientRect();
-  const flat = r => { const k = view.k, b = view.turn ? { left: (r.top - F.top) / k, top: (F.right - r.right) / k, width: r.height / k, height: r.width / k } : { left: (r.left - F.left) / k, top: (r.top - F.top) / k, width: r.width / k, height: r.height / k }; b.right = b.left + b.width; b.bottom = b.top + b.height; return b; };
+  const flat = r => { const k = view.k, b = { left: (r.left - F.left) / k, top: (r.top - F.top) / k, width: r.width / k, height: r.height / k }; b.right = b.left + b.width; b.bottom = b.top + b.height; return b; };
   const canvas = el("canvas"), g = canvas.getContext("2d"), still = el("canvas"), over = el("canvas"), o = over.getContext("2d");
   canvas.width = still.width = over.width = 1280; canvas.height = still.height = over.height = 720;
   const probe = el("i"); probe.hidden = true; document.body.append(probe);
@@ -201,76 +201,23 @@ $("rec").onclick = () => { if (tape) return tape.stop(); $("recnote").textConten
 $("recaudio").onclick = () => record("audio"); $("recvideo").onclick = () => record("video");
 recbox.addEventListener("close", () => recbox.querySelectorAll("audio,video").forEach(a => a.pause()));
 
-/* ---------- Music Maker ---------- */
-const ROWSET = ["3'", "2'", "1'", "7", "6", "5", "4", "3", "2", "1", "7,", "6,", "5,"], CW = 30, CH = 28, DO = 65;
-const semi = d => DEG[d[0]] + (d[1] === "'" ? 12 : d[1] === "," ? -12 : 0);
-const STYLES = [["oom", "Riang"], ["kron", "Keroncong"], ["arp", "Mengalun"], ["hold", "Paduan suara"], ["drum", "Tifa"]], LENS = [[1, "½"], [2, "1"], [3, "1½"], [4, "2"], [8, "4"]];
-const sample = () => ({ name: "Laguku", bars: 4, beats: 4, bpm: 108, style: "oom", notes: [[0, 2, 5], [2, 2, 7], [4, 2, 5], [6, 2, 2], [8, 2, 3], [10, 2, 4], [12, 4, 5], [16, 2, 6], [18, 2, 4], [20, 2, 5], [22, 2, 7], [24, 4, 8], [28, 4, 9]].map(([s, l, r]) => ({ s, l, r })) });
-const keep = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
-const sound = d => d && Array.isArray(d.notes) && d.bars > 0 && d.bars <= 32 && [2, 3, 4].includes(d.beats);
-let draft = keep("nusantara-opera-draf"), shelf = keep("nusantara-opera-lagu"), past = [], len = 2, made = null;
-if (!sound(draft)) draft = sample(); if (!Array.isArray(shelf)) shelf = []; shelf = shelf.filter(sound);
-const makebox = sheet("makebox", "Music Maker", `<div class="mk"><div class="mkl">
-  <div class="roll"><svg id="rollkeys" aria-hidden="true"></svg><div id="rollview" tabindex="0" aria-label="Petak melodi, geser ke samping"><svg id="rollgrid"></svg></div></div>
-  <div class="acts"><button id="hear" class="btn" type="button">Dengarkan</button><button id="show" class="btn soft" type="button">Ke panggung</button><button id="undo" class="btn soft" type="button">Urungkan</button><button id="wipe" class="btn soft" type="button">Kosongkan</button></div></div>
-  <div class="mkr"><p>Ketuk petak untuk menulis melodi sopran, ketuk not untuk menghapusnya. Bas, tenor, dan alto mengiringi sendiri.</p>
-  <div class="picks"><fieldset><legend>Panjang not (ketuk)</legend><div id="lens"></div></fieldset></div>
-  <div class="picks"><fieldset><legend>Gaya iringan</legend><div id="styles"></div></fieldset><fieldset><legend>Birama</legend><div id="metre"></div></fieldset><fieldset><legend id="barsof"></legend><div><button id="less" type="button" aria-label="Kurangi satu birama">−</button><button id="more" type="button" aria-label="Tambah satu birama">+</button></div></fieldset></div>
-  <div class="acts"><label class="vh" for="tune-name">Judul lagu</label><input id="tune-name" class="named" maxlength="40" autocomplete="off" placeholder="Judul lagu"><button id="keep" class="btn soft" type="button">Simpan di sini</button></div>
-  <p id="makenote" role="status"></p><div id="shelf"></div></div></div>`);
-const steps = () => draft.bars * draft.beats * 2;
-// Picks the chord that covers most of the melody in each half bar, ending at home
-function chordsFor(ev) {
-  const half = draft.beats === 4 ? 2 : draft.beats, n = draft.bars * draft.beats / half, names = Object.keys({ C: 0, G: 0, F: 0, Am: 0, Dm: 0, Em: 0 }), lean = { C: .35, G: .2, F: .2, Am: .1, Dm: .1, Em: 0 }, out = []; let last = "C";
-  for (let k = 0; k < n; k++) {
-    const a = k * half, inside = ev.filter(e => e.at < a + half && e.at + e.dur > a); let best = null;
-    if (inside.length) for (const c of names) {
-      const r = ROOT[c[0]], pcs = QUAL[c.slice(1)].map(x => (x + r) % 12); let w = lean[c] + (c === last ? -.05 : 0) + (k === 0 && c === "C" ? .5 : 0) + (k === n - 1 && c === "C" ? 1.5 : 0);
-      inside.forEach(e => { const d = Math.min(a + half, e.at + e.dur) - Math.max(a, e.at), pc = (e.deg + 24) % 12; w += pcs.includes(pc) ? d * (e.at <= a ? 1.3 : 1) : -d * .7; });
-      if (!best || w > best.w) best = { w, c };
-    }
-    last = best ? best.c : k === n - 1 ? "C" : last; out.push(last);
-  }
-  const per = draft.beats / half, bars = []; for (let b = 0; b < draft.bars; b++) bars.push(out.slice(b * per, b * per + per).join(" ")); return bars.join("|");
-}
-function compose() {
-  const ev = draft.notes.slice().sort((a, b) => a.s - b.s).map(n => ({ at: n.s / 2, dur: n.l / 2, deg: semi(ROWSET[n.r]) })); if (!ev.length) return null;
-  return prepare(arrange({ name: draft.name.trim() || "Laguku", by: "Gubahanmu", bpm: draft.bpm, beats: draft.beats, to: DO, styles: [draft.style], vow: "aoeaiuea", ch: chordsFor(ev), tuned: { ev, len: draft.bars * draft.beats, bad: "" } }));
-}
-function edit(f) { past.push(JSON.stringify(draft)); if (past.length > 60) past.shift(); f(); if (song && song === made) pause(); made = null; paintMaker(); }
-function paintMaker() {
-  const n = steps(), H = ROWSET.length * CH, W = n * CW; keep("nusantara-opera-draf", draft);
-  $("rollkeys").setAttribute("viewBox", `0 0 34 ${H}`); $("rollkeys").setAttribute("height", H);
-  $("rollkeys").innerHTML = ROWSET.map((d, r) => `<text x="17" y="${r * CH + 19.5}">${d[0]}</text>${d[1] ? `<circle cx="17" cy="${r * CH + (d[1] === "'" ? 4.5 : 24)}" r="1.700" fill="currentColor"/>` : ""}`).join("");
-  const g = $("rollgrid"); g.setAttribute("width", W); g.setAttribute("height", H); g.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  g.innerHTML = ROWSET.map((d, r) => `<rect y="${r * CH}" width="${W}" height="${CH}" fill="currentColor" opacity="${d[0] === "1" ? .13 : r % 2 ? .05 : .02}"/>`).join("") + `<path d="${Array.from({ length: n }, (_, k) => k % 2 ? "" : `M${k * CW} 0V${H}`).join("")}" stroke="currentColor" opacity=".16"/><path d="${Array.from({ length: draft.bars }, (_, k) => `M${k * draft.beats * 2 * CW + .5} 0V${H}`).join("")}" stroke="currentColor" stroke-width="2" opacity=".5"/>` +
-    draft.notes.map(x => `<rect x="${x.s * CW + 2}" y="${x.r * CH + 3}" width="${x.l * CW - 4}" height="${CH - 6}" rx="8" fill="#b93a22"/><text x="${x.s * CW + Math.min(x.l * CW, 30) / 2}" y="${x.r * CH + 19.5}" style="fill:#fff">${ROWSET[x.r][0]}</text>`).join("") + `<path id="head" d="M0 0V${H}" stroke="#b93a22" stroke-width="3" visibility="hidden"/><rect class="cell" width="${W}" height="${H}" fill="transparent"/>`;
-  const chips = (id, list, on, f) => $(id).replaceChildren(...list.map(([v, t]) => { const b = el("button", "", t); b.setAttribute("aria-pressed", v === on); b.onclick = () => f(v); return b; }));
-  chips("lens", LENS, len, v => { len = v; paintMaker(); }); chips("styles", STYLES, draft.style, v => edit(() => draft.style = v));
-  chips("metre", [[2, "2/4"], [3, "3/4"], [4, "4/4"]], draft.beats, v => edit(() => { draft.beats = v; trimNotes(); }));
-  $("barsof").textContent = draft.bars + " birama"; $("undo").disabled = !past.length; if (document.activeElement !== $("tune-name")) $("tune-name").value = draft.name;
-  $("shelf").replaceChildren(...(shelf.length ? [el("h3", "", "Lagu tersimpan")] : []), ...shelf.map((d, k) => { const w = el("div", "acts"), a = el("button", "btn soft", d.name), x = el("button", "btn soft", "Hapus"); a.onclick = () => edit(() => draft = JSON.parse(JSON.stringify(d))); x.setAttribute("aria-label", "Hapus " + d.name); x.onclick = () => { shelf.splice(k, 1); keep("nusantara-opera-lagu", shelf); paintMaker(); }; w.append(a, x); return w; }));
-}
-const trimNotes = () => { const n = steps(); draft.notes = draft.notes.filter(x => x.s < n).map(x => ({ ...x, l: Math.min(x.l, n - x.s) })); };
-$("rollgrid").addEventListener("click", e => {
-  const [x, y] = pin($("rollgrid"), e), s = Math.floor(x / CW), r = Math.floor(y / CH); if (s < 0 || s >= steps() || !ROWSET[r]) return;
-  const hit = draft.notes.find(x => x.r === r && s >= x.s && s < x.s + x.l);
-  edit(() => {
-    if (hit) return draft.notes.splice(draft.notes.indexOf(hit), 1);
-    const l = Math.min(len, steps() - s); // one voice: a new note shortens or replaces what it meets
-    draft.notes = draft.notes.filter(x => !(x.s >= s && x.s < s + l)).map(x => x.s < s && x.s + x.l > s ? { ...x, l: s - x.s } : x).concat({ s, l, r });
-  });
-  if (!hit) { wake(); if (!song) { voiceOn(3, DO + semi(ROWSET[r]), 2, false); clearTimeout(edit.t); edit.t = setTimeout(() => { if (!song) voiceOff(3); }, 320); } }
-});
-function listen() { if (song && song === made) return pause(); made = compose(); if (!made) return $("makenote").textContent = "Tulis dulu beberapa not."; $("makenote").textContent = ""; load(made); }
-$("hear").onclick = listen; $("show").onclick = () => { made = compose(); if (!made) return $("makenote").textContent = "Tulis dulu beberapa not."; makebox.close(); load(made); };
-$("undo").onclick = () => { if (past.length) { draft = JSON.parse(past.pop()); if (song && song === made) pause(); made = null; paintMaker(); } };
-$("wipe").onclick = () => edit(() => draft.notes = []);
-$("less").onclick = () => draft.bars > 1 && edit(() => { draft.bars--; trimNotes(); }); $("more").onclick = () => draft.bars < 32 && edit(() => draft.bars++);
-$("tune-name").oninput = e => { draft.name = e.target.value; keep("nusantara-opera-draf", draft); };
-$("keep").onclick = () => { draft.name = draft.name.trim() || "Laguku"; const k = shelf.findIndex(d => d.name === draft.name), d = JSON.parse(JSON.stringify(draft)); if (k < 0) shelf.unshift(d); else shelf[k] = d; keep("nusantara-opera-lagu", shelf); paintMaker(); $("makenote").textContent = `"${draft.name}" tersimpan di peramban ini.`; };
-setInterval(() => { if (!makebox.open) return; const on = !!song && song === made, h = $("head"); $("hear").textContent = on ? "Berhenti" : "Dengarkan"; if (!h) return; h.setAttribute("visibility", on ? "visible" : "hidden"); if (on) { const x = Math.max(0, beatNow()) * 2 * CW, v = $("rollview"); h.setAttribute("transform", `translate(${x} 0)`); if (x < v.scrollLeft || x > v.scrollLeft + v.clientWidth - 40) v.scrollLeft = x - 30; } }, 50);
-$("maker").onclick = () => { paintMaker(); makebox.showModal(); };
+/* ---------- Layar: full screen ---------- */
+// Full screen where the browser allows it, turned to landscape on a phone; where it is not allowed a short note says so
+const fsNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+let toastT = 0;
+function toast(t) { const n = $("toast"); n.textContent = t; n.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => n.hidden = true, 3600); }
+function fsSync() { const on = fsNow(), b = $("screen"); b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? "Keluar dari layar penuh" : "Layar penuh"); }
+$("screen").onclick = async () => {
+  const d = document, el = d.documentElement;
+  try {
+    if (fsNow()) return void await (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req || (d.fullscreenEnabled === false && !d.webkitFullscreenEnabled)) throw Error("no full screen");
+    await req.call(el, { navigationUI: "hide" });
+    if (screen.orientation && screen.orientation.lock && matchMedia("(pointer:coarse)").matches) screen.orientation.lock("landscape").catch(() => {});
+  } catch (e) { toast("Layar penuh tidak bisa dibuka di sini. Coba buka di tab peramban sendiri."); }
+};
+document.addEventListener("fullscreenchange", fsSync); document.addEventListener("webkitfullscreenchange", fsSync); fsSync();
 
 /* ---------- MIDI ---------- */
 // Reads a standard MIDI file into notes in beats; drums (channel 10) are left out

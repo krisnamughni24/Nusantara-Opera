@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nusantara Opera</title>
-<meta name="claude:search" content="Mainan musik interaktif: empat satwa Indonesia bergaya chibi membentuk kuartet a cappella bas, tenor, alto, sopran. Tarik satwa untuk bernyanyi, atau putar 206 lagu Indonesia, dunia, pop lama, dan genre lain dengan not angka empat suara yang berjalan. Ada katalog 71 satwa dan 66 venue, perekam audio dan video, Music Maker untuk menggubah lagu sendiri, serta buka dan simpan MIDI. Singing animals, choir toy, voice synthesizer, numbered notation, composer.">
+<meta name="claude:search" content="Mainan musik interaktif: empat satwa Indonesia bergaya chibi membentuk kuartet a cappella bas, tenor, alto, sopran. Tarik satwa untuk bernyanyi, atau putar 206 lagu Indonesia, dunia, pop lama, dan genre lain dengan not angka empat suara yang berjalan. Ada katalog 71 satwa dan 66 venue, perekam audio dan video, buka dan simpan MIDI, serta layar penuh. Singing animals, choir toy, voice synthesizer, numbered notation, MIDI.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -28,10 +28,20 @@ button,input{font:inherit;color:inherit}
 </head>
 <body>
 
+<style>
+/* turn the phone: below 600 px wide and upright the 16:9 frame is too small to play */
+#rot{display:none}
+@media (orientation:portrait) and (max-width:600px){html:not(.rotok) #rot{position:fixed;inset:0;z-index:2000;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:var(--deck);color:var(--on)}}
+#rot svg{width:96px;height:96px;animation:rot 2.4s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#rot h2{margin:0;font-size:24px;font-weight:800}#rot p{margin:0;max-width:30ch;font-size:16px;opacity:.85}
+#rot button{margin-top:6px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#ffffff24;color:inherit;cursor:pointer;font:inherit;font-weight:600}
+</style>
+<div id="rot" role="dialog" aria-labelledby="rotH"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round" aria-hidden="true"><rect x="20" y="6" width="24" height="44" rx="5"/><path d="M29 43.5h6" stroke-linecap="round"/><path d="M52 34a20 20 0 0 1-14 22" stroke-linecap="round"/><path d="M33 53l5 3.5-1 -6" stroke-linecap="round"/></svg><h2 id="rotH">Putar HP-mu</h2><p>Nusantara Opera dimainkan mendatar, dalam bingkai layar lebar 16:9.</p><button id="rotOk" type="button">Tetap tegak saja</button></div>
 <div id="frame">
 <style>
 /* The whole page is one landscape 16:9 frame, scaled to fit the screen and turned on its side on a phone held upright */
-#frame{position:fixed;left:50%;top:50%;width:1024px;height:576px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;overflow:hidden;background:var(--deck);transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(var(--k,1));transform-origin:50% 50%;box-shadow:0 0 44px #0007}
+#frame{position:fixed;left:50%;top:50%;width:1024px;height:576px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;overflow:hidden;background:var(--deck);transform:translate(-50%,-50%) scale(var(--k,1));transform-origin:50% 50%;box-shadow:0 0 44px #0007}
 main{position:relative;grid-area:1/1;min-height:0;overflow:hidden;background:var(--sky1)}
 header{position:absolute;inset:0 0 auto;transition:color .3s;padding:12px 98px 0;text-align:center;pointer-events:none}
 h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
@@ -42,6 +52,8 @@ h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
 .tools{position:absolute;top:10px;display:flex;flex-direction:column;gap:8px}#made{left:10px}#tools{right:10px}
 .tools button{width:72px;height:60px;padding:4px 0 2px;border:0;border-radius:14px;background:var(--deck);color:var(--on);cursor:pointer;font-size:14px;font-weight:600;line-height:1.15;box-shadow:0 2px 6px #0004;font-variant-numeric:tabular-nums}
 .tools svg{display:block;width:30px;height:30px;margin:0 auto 2px}#place svg{width:56px;border-radius:7px}
+.fsb .fs-out,.fsb[aria-pressed=true] .fs-in{display:none}.fsb[aria-pressed=true] .fs-out{display:inline}
+#toast{position:absolute;left:50%;top:104px;z-index:5;transform:translateX(-50%);max-width:460px;padding:10px 16px;border-radius:14px;background:var(--deck);color:var(--on);font-size:15px;text-align:center;box-shadow:0 4px 14px #0005;pointer-events:none}#toast[hidden]{display:none}
 #rec[aria-pressed=true]{background:#b93a22}#rec[aria-pressed=true] svg{animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.45}}
 @media(hover:hover){.tools button:hover{filter:brightness(1.18)}}
 .hall header{color:#fff}
@@ -57,10 +69,11 @@ h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
     <h1>Nusantara Opera</h1>
     <p id="hint" aria-live="polite"></p>
   </header>
+  <p id="toast" role="status" hidden></p>
   <div id="made" class="tools">
     <button id="rec" type="button" aria-pressed="false" aria-label="Rekam audio atau video"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5.500" fill="#ff5a44"/></svg><span>Rec</span></button>
-    <button id="maker" type="button" aria-label="Music Maker, gubah lagu sendiri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><path d="M3 6.500h7M14 6.500h3M7 12h4M15 12h6M3 17.500h3M10 17.500h8" stroke-width="3.600"/></svg>Maker</button>
     <button id="midi" type="button" aria-label="Buka atau simpan MIDI"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="5" width="19" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.800 12v6.500M15.200 12v6.500" stroke="currentColor" stroke-width="1.800"/><path d="M6.800 5h3.800v7.500H6.800zM13.400 5h3.800v7.500h-3.800z" fill="currentColor"/></svg>MIDI</button>
+    <button id="screen" class="fsb" type="button" aria-pressed="false" aria-label="Layar penuh"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="fs-in" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 9V3.500H9M15 3.500h5.500V9M20.500 15v5.500H15M9 20.500H3.500V15"/></g><g class="fs-out" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.500V9H3.500M20.500 9H15V3.500M15 20.500V15h5.500M3.500 15H9v5.500"/></g></svg>Layar</button>
   </div>
   <div id="tools" class="tools">
     <button id="place" type="button" aria-label="Ganti venue"><svg viewBox="0 18 400 235" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>Venue</button>
@@ -127,7 +140,7 @@ h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
 </div>
 
 <style>
-dialog{position:fixed;inset:auto;left:50%;top:50%;width:920px;max-width:none;height:544px;max-height:none;margin:0;padding:0;border:0;border-radius:22px;background:var(--sheet);color:var(--ink);overflow:hidden;transform-origin:0 0;transform:rotate(var(--r,0deg)) scale(var(--k,1)) translate(-50%,-50%);box-shadow:0 18px 48px #0006}
+dialog{position:fixed;inset:auto;left:50%;top:50%;width:920px;max-width:none;height:544px;max-height:none;margin:0;padding:0;border:0;border-radius:22px;background:var(--sheet);color:var(--ink);overflow:hidden;transform-origin:0 0;transform:scale(var(--k,1)) translate(-50%,-50%);box-shadow:0 18px 48px #0006}
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#04161499}
 dialog :focus-visible{outline-color:#b93a22}
 .top{display:flex;align-items:center;gap:12px;padding:10px 10px 6px 18px;flex:none}.top .find{order:1}.top .shut{order:2}
@@ -157,12 +170,7 @@ dialog :focus-visible{outline-color:#b93a22}
 .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
 .take{padding:12px 14px;margin:0 0 10px;border-radius:16px;background:var(--card)}.take b{display:block;font-weight:600;margin-bottom:8px}.take audio,.take video{display:block;width:100%;height:44px;margin-bottom:10px}.take video{height:auto;max-height:300px;border-radius:12px;background:#000}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;margin:0 0 16px}.duo svg{width:22px;height:22px;flex:none}
-.picks{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px}.picks fieldset{margin:0;padding:0;border:0;min-width:0}.picks legend{padding:0 0 4px;font-size:14px}.picks div{display:flex;gap:4px;flex-wrap:wrap}
-.picks button{min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:14px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px}.picks [aria-pressed=true]{background:#b93a22;color:#fff}
-.roll{display:flex;margin:0 0 12px;border-radius:14px;background:var(--card);overflow:hidden}.roll>svg{flex:none;width:34px}.roll>div{flex:1;overflow-x:auto;overscroll-behavior-x:contain}.roll svg{display:block}.roll text{fill:currentColor;font-size:16px;font-weight:600;text-anchor:middle}
-#recbox,#midibox{width:640px;height:fit-content;max-height:544px}dialog *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 35%,transparent) transparent}#recbox .pane,#midibox .pane{padding-bottom:22px}.mkr .acts{flex-wrap:nowrap}.mkr .named{flex:1 1 0;min-width:0}
-#makebox .pane{display:flex;overflow:hidden;padding-bottom:14px}.mk{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:18px;min-height:0}.mkl{min-width:0;display:flex;flex-direction:column}.mkl .acts{margin:0}.mkr{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:6px}.mkr>p:first-child{margin:0 0 12px;font-size:15px}
-.roll .cell{cursor:pointer}.named{flex:1 1 200px;height:46px;padding:0 14px;border:2px solid var(--rim);border-radius:14px;background:var(--card);font-size:16px;-webkit-user-select:text;user-select:text}
+#recbox,#midibox{width:640px;height:fit-content;max-height:544px}dialog *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 35%,transparent) transparent}#recbox .pane,#midibox .pane{padding-bottom:22px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.btn:focus-within{outline:3px solid #b93a22;outline-offset:2px}
 .role{flex:none;padding:10px 16px 14px;background:var(--card);box-shadow:0 -4px 16px #0003}.role[hidden]{display:none}
 .role p{margin:0 0 8px;font-weight:600;font-size:17px;line-height:1.2}
@@ -175,7 +183,6 @@ dialog :focus-visible{outline-color:#b93a22}
 <dialog id="vcat" aria-labelledby="vcatTitle"></dialog>
 <dialog id="scat" aria-labelledby="scatTitle"></dialog>
 <dialog id="recbox" aria-labelledby="recboxTitle"></dialog>
-<dialog id="makebox" aria-labelledby="makeboxTitle"></dialog>
 <dialog id="midibox" aria-labelledby="midiboxTitle"></dialog>
 <style>
 dialog.pop{width:360px;height:fit-content;max-height:512px;margin:0;padding:24px 20px 20px;border-radius:22px;align-items:center;text-align:center;overflow:auto}
@@ -447,15 +454,17 @@ function release(i) {
 }
 
 /* ---------- Drawing ---------- */
-// The frame is scaled to fit the screen, and turned a quarter clockwise on a phone held upright
-const view = { k: 1, turn: false };
+// The 16:9 frame is scaled to fit the screen; a phone held upright is asked to turn (see #rot)
+const view = { k: 1 };
 function frameFit() {
-  const w = innerWidth, h = innerHeight, turn = h > w && matchMedia("(pointer:coarse)").matches, k = turn ? Math.min(h / 1024, w / 576) : Math.min(w / 1024, h / 576), f = $("frame").style;
-  view.k = k; view.turn = turn; for (const t of [f, document.documentElement.style]) { t.setProperty("--k", k); t.setProperty("--r", turn ? "90deg" : "0deg"); } document.documentElement.classList.toggle("turn", turn);
+  const k = Math.min(innerWidth / 1024, innerHeight / 576);
+  view.k = k; for (const t of [$("frame").style, document.documentElement.style]) t.setProperty("--k", k);
 }
 addEventListener("resize", frameFit); frameFit();
-// A pointer's place inside an element, in the element's own units whatever the scale and turn (k is 1 inside dialogs)
-const pin = (el, e, k = view.k) => { const r = el.getBoundingClientRect(); return view.turn ? [(e.clientY - r.top) / k, (r.right - e.clientX) / k] : [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
+// A pointer's place inside an element, in the element's own units whatever the scale
+const pin = (el, e, k = view.k) => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
+try { if (sessionStorage.getItem("nusantara-opera-tegak")) document.documentElement.classList.add("rotok"); } catch (e) {}
+$("rotOk").onclick = () => { document.documentElement.classList.add("rotok"); try { sessionStorage.setItem("nusantara-opera-tegak", "1"); } catch (e) {} };
 const svg = $("stage"); let geo = null;
 const PIPE = 560;
 const singer = (v, i) => `<g class="singer" data-i="${i}" tabindex="0" role="slider" aria-label="${v.name}, ${state[i].who.short}. Panah untuk bernyanyi" aria-orientation="vertical" aria-valuemin="${v.lo}" aria-valuemax="${v.hi}" aria-valuenow="${v.lo}"><g class="lift">${pole(venue.pole)}<g class="chibi">${state[i].who.draw()}</g>
