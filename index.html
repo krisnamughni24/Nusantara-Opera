@@ -80,8 +80,8 @@ h1{margin:0;font-weight:800;font-size:38px;line-height:1.05}
 .plate i u,.cards i u{font-style:normal;text-decoration:none}
 .plate i::after{content:"";display:block;height:6px}
 /* One mixer strip per voice: its name, sound on or off, and beside that its volume */
-.mix{display:grid;grid-template-columns:32px auto minmax(0,1fr);align-items:center;column-gap:8px;width:100%;max-width:214px;margin-top:auto;padding:0 2px}
-.mix span{grid-area:1/2;font-weight:600;font-size:15px}
+.mix{display:grid;grid-template-columns:32px auto minmax(0,1fr);align-items:center;column-gap:6px;width:100%;max-width:214px;margin-top:auto;padding:0 2px}
+.mix span{grid-area:1/2;font-weight:600;font-size:14px}
 .mix button{grid-area:1/1;position:relative;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:#ffffff2b;color:inherit;cursor:pointer;display:grid;place-items:center}
 .mix button::after{content:"";position:absolute;inset:-8px -3px -8px -6px}.mix svg{width:18px;height:18px}
 .mix [aria-pressed=true]{background:#b93a22}.plate:has([aria-pressed=true]) :is(b,i){opacity:.5}
@@ -480,9 +480,9 @@ function forest(W, H, top, id) {
 }
 function layout() {
   const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
-  const strip = W < 600 ? 56 : W < 1200 ? 92 : 0, A = W - strip * 2, col = Math.min(A, 1000) / 4, cx = W / 2, top = document.querySelector("header").offsetHeight + 8; // strip: room for the buttons on either side
+  const strip = W < 600 ? 56 : W < 1200 ? 92 : 0, A = W - strip * 2, col = Math.min(A, 624) / 4, cx = W / 2, top = document.querySelector("header").offsetHeight + 8; // strip: room for the buttons on either side
   const plates = $("plates"); const wide = Math.min(W, col * 4 + 44); plates.style.marginLeft = cx - wide / 2 + "px"; plates.style.width = wide + "px"; paintPlates(W);
-  const foot = Math.max(H * .14, 58), ground = H - foot, V = ground / .86, s = Math.min(col / 118, (ground - top) * .38 / 122, 1.6);
+  const foot = Math.max(H * .14, 58), ground = H - foot, V = ground / .86, s = Math.min(col / 118, (ground - top) * .48 / 122, 1.6);
   geo = { W, H, col, ground, s, rise: Math.max(40, ground - 14 * s - top - 128 * s * 1.1), x: [0, 1, 2, 3].map(i => cx + (i - 1.5) * col) };
   geo.ground -= 14 * s;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -557,7 +557,7 @@ function paintPlates(W) {
   [...$("plates").children].forEach((p, i) => {
     const a = state[i].who, [b, t] = p.children, fit = (el, sizes) => { for (const z of sizes) { el.style.fontSize = z + "px"; if (el.scrollWidth <= el.clientWidth && el.scrollHeight <= z * 1.12 * 2 + (el === t ? 11 : 3)) break; } };
     b.textContent = soften(a.name); t.innerHTML = soften(latin(a));
-    fit(b, [16, 15, 14, 13]); fit(t, [14, 13, 12]);
+    fit(b, [15, 14, 13]); fit(t, [13, 12]);
   });
 }
 const clockOf = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
