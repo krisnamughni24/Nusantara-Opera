@@ -37,7 +37,7 @@ function tune(text, beats) {
   });
   return { ev, len: at, bad };
 }
-function arrange({ name, by, bpm, to, beats = 4, mel, ch, vow, styles = ["oom"], sing = ["u", "a", "a"], tuned }) {
+function arrange({ name, by, bpm, to, beats = 4, mel, ch, vow, styles = ["oom"], tuned }) {
   const T = tuned || tune(mel, beats), home = ch.trim().split(/[|\s]+/).pop(), out = [[], [], [], []], segs = []; let bad = T.bad;
   ch.split("|").forEach((bar, n) => { const c = bar.trim().split(/\s+/); c.forEach((x, k) => segs.push({ at: n * beats + k * beats / c.length, dur: beats / c.length, name: x === "-" ? home : x })); });
   if (segs.length && Math.abs(segs[segs.length - 1].at + segs[segs.length - 1].dur - T.len) > 1e-6) bad += ` chords=${(segs[segs.length - 1].at + segs[segs.length - 1].dur) / beats} bars=${T.len / beats}`;
@@ -47,37 +47,56 @@ function arrange({ name, by, bpm, to, beats = 4, mel, ch, vow, styles = ["oom"],
     const over = T.ev.filter(e => e.at < s.at + s.dur && e.at + e.dur > s.at).map(e => e.deg + to); s.roof = over.length ? Math.min(...over) : 70;
   });
   const total = T.len * styles.length, lastNote = T.ev[T.ev.length - 1], endBar = Math.floor(lastNote.at / beats) * beats;
-  let pb = 48, pt = 57, pa = 64;
+  let pb = 48, pt = 57, pa = 64, flip = 0;
   styles.forEach((style, r) => {
     const base = r * T.len, closing = r === styles.length - 1;
     T.ev.forEach((e, n) => out[3].push({ at: base + e.at, dur: closing && n === T.ev.length - 1 ? T.len - e.at : e.dur, midi: e.deg + to }));
     segs.forEach(s => {
       const at = base + s.at, put = (v, o, d, m) => out[v].push({ at: at + o, dur: d, midi: m });
+      let lo = null; for (let b = 40; b <= 55; b++) if (b % 12 === s.root && (lo === null || Math.abs(b - pb) + .5 * Math.abs(b - 47) < Math.abs(lo - pb) + .5 * Math.abs(lo - 47))) lo = b; pb = lo;
+      const fifth = b => b + 7 > 55 ? b - 5 : b - 5 >= 41 && b > 48 ? b - 5 : b + 7, mode = closing && s.at >= endBar ? "hold" : style;
+      let five = fifth(lo);
+      const floor = Math.max(lo, five) + 2; // the tenor stays above the bass
+      const drop = low => { if (low <= Math.max(lo, five) && lo - 12 >= 40) { lo -= 12; pb = lo; five = fifth(lo); } }; // or the bass goes down an octave
       let best = null;
       for (let t = 50; t <= 65; t++) if (s.pcs.includes(t % 12)) for (let a = Math.max(t + 1, 55); a <= 74; a++) if (s.pcs.includes(a % 12)) {
-        const has = [t % 12, a % 12, s.root], c = Math.abs(t - pt) + Math.abs(a - pa) + .35 * Math.abs(t - 57) + .35 * Math.abs(a - 64) + (has.includes(s.pcs[1]) ? 0 : 5) + (s.pcs[3] === undefined || has.includes(s.pcs[3]) ? 0 : 1.5) + (a >= s.roof ? 14 + a - s.roof : 0) + (a - t > 12 ? 4 : 0) + (t % 12 === a % 12 ? 4 : 0);
+        const has = [t % 12, a % 12, s.root], c = Math.abs(t - pt) + Math.abs(a - pa) + .35 * Math.abs(t - 57) + .35 * Math.abs(a - 64) + (has.includes(s.pcs[1]) ? 0 : 5) + (s.pcs[3] === undefined || has.includes(s.pcs[3]) ? 0 : 1.5) + (a >= s.roof ? 30 + a - s.roof : 0) + (a - t > 12 ? 4 : 0) + (t % 12 === a % 12 ? 4 : 0) + (t < floor ? 5 : 0);
         if (!best || c < best.c) best = { c, t, a };
       }
-      pt = best.t; pa = best.a;
-      let lo = null; for (let b = 40; b <= 55; b++) if (b % 12 === s.root && (lo === null || Math.abs(b - pb) + .5 * Math.abs(b - 47) < Math.abs(lo - pb) + .5 * Math.abs(lo - 47))) lo = b; pb = lo;
-      const five = lo + 7 > 55 ? lo - 5 : lo - 5 >= 41 && lo > 48 ? lo - 5 : lo + 7, mode = closing && s.at >= endBar ? "hold" : style;
-      if (mode === "hold") { put(0, 0, s.dur, lo); put(1, 0, s.dur, pt); put(2, 0, s.dur, pa); return; }
+      // A second shape of the same chord, so the tenor and alto step up and down on its beats instead of standing still
+      let alt = null;
+      for (let t = Math.max(50, floor); t <= 65; t++) if (s.pcs.includes(t % 12)) for (let a = Math.max(t + 1, 55); a <= 74; a++) if (s.pcs.includes(a % 12) && (t !== best.t || a !== best.a)) {
+        const has = [t % 12, a % 12, s.root], dt = t - best.t, da = a - best.a, c = .6 * Math.abs(Math.abs(dt) + Math.abs(da) - 4) + (dt * da < 0 ? -1 : 0) + (Math.abs(dt) > 5 || Math.abs(da) > 5 ? 3 : 0) + (has.includes(s.pcs[1]) ? 0 : 5) + (a >= s.roof ? 14 + a - s.roof : 0) + (a - t > 12 ? 4 : 0) + (t % 12 === a % 12 ? 4 : 0);
+        if (!alt || c < alt.c) alt = { c, t, a };
+      }
+      const shapes = [[best.t, best.a], alt && alt.c < 5 ? [alt.t, alt.a] : [best.t, best.a]], start = flip;
+      const shape = j => { const sh = shapes[(start + j) % 2]; [pt, pa] = sh; flip = start + j + 1; return sh; }; // the j-th chord beat of this chord
+      if (mode !== "arp") drop(Math.min(shapes[0][0], shapes[1][0]));
+      if (mode === "hold") {
+        put(0, 0, s.dur, lo);
+        if (closing && s.at >= endBar || s.dur < 2) { const [t, a] = shape(0); put(1, 0, s.dur, t); put(2, 0, s.dur, a); return; }
+        for (let j = 0; j < 2; j++) { const [t, a] = shape(j); put(1, j * s.dur / 2, s.dur / 2, t); put(2, j * s.dur / 2, s.dur / 2, a); } return;
+      }
       if (mode === "arp") {
-        const tones = []; for (let m = 48; m <= 69; m++) if (s.pcs.includes(m % 12) && m < pa) tones.push(m);
-        const run = tones.slice(-3); put(0, 0, s.dur, lo); put(2, 0, s.dur, pa);
+        const under = top => { const o = []; for (let m = 48; m <= 69; m++) if (s.pcs.includes(m % 12) && m < top) o.push(m); const up = o.filter(m => m >= floor); return (up.length >= 2 ? up : o).slice(-3); };
+        const [, a0] = shape(0); let a1 = s.dur >= 2 ? shape(1)[1] : a0, run = under(Math.min(a0, a1));
+        if (run.length < 3 || run[0] < floor) { a1 = a0; run = under(a0); } // the alto stays put when a lower shape would leave the tenor no room
+        drop(Math.min(...run)); put(0, 0, s.dur, lo);
+        if (a1 === a0) put(2, 0, s.dur, a0); else { put(2, 0, s.dur / 2, a0); put(2, s.dur / 2, s.dur / 2, a1); }
         for (let k = 0; k < s.dur * 2; k++) put(1, k / 2, .5, run[[0, 1, 2, 1][k % 4] % run.length]); return;
       }
+      let j = 0;
       for (let k = 0; k < s.dur; k++) {
         const pos = (s.at + k) % beats, down = beats === 3 ? pos === 0 : pos % 2 === 0;
-        if (mode === "drum") { put(0, k, down ? 1 : .5, down && k ? five : lo); put(1, k + .5, .5, pt); if (!down) put(2, k, .5, pa); else put(2, k + .5, .5, pa); continue; }
+        if (mode === "drum") { const [t, a] = shape(j++); put(0, k, down ? 1 : .5, down && k ? five : lo); put(1, k + .5, .5, t); if (!down) put(2, k, .5, a); else put(2, k + .5, .5, a); continue; }
         if (down || k === 0) put(0, k, 1, k === 0 ? lo : five);
-        if (mode === "kron") { put(1, k + .5, .5, pt); put(2, k + .5, .5, pa); }
-        else if (!down) { put(1, k, 1, pt); put(2, k, 1, pa); }
+        if (mode === "kron") { const [t, a] = shape(j++); put(1, k + .5, .5, t); put(2, k + .5, .5, a); }
+        else if (!down) { const [t, a] = shape(j++); put(1, k, 1, t); put(2, k, 1, a); }
       }
     });
   });
   const line = ev => { let at = 0; const o = []; ev.filter(e => e.dur > 0).forEach(e => { if (e.at - at > 1e-6) o.push("r*" + (e.at - at)); o.push(`${NAMES[e.midi % 12]}${Math.floor(e.midi / 12) - 1}*${e.dur}`); at = e.at + e.dur; }); if (total - at > 1e-6) o.push("r*" + (total - at)); return o.join(" "); };
-  return { name, by, bpm, meter: [beats, 0], home: to, key: to % 12, crisp: styles.includes("hold") || styles.includes("arp") ? [0, 0, 0, 0] : [1, 1, 1, 0], vow: [...sing, vow], parts: out.map(line), bad, notes: T.ev.length };
+  return { name, by, bpm, meter: [beats, 0], home: to, key: to % 12, crisp: styles.includes("hold") || styles.includes("arp") ? [0, 0, 0, 0] : [1, 1, 1, 0], vow: ["", "", "", vow], parts: out.map(line), bad, notes: T.ev.length };
 }
 
 const INDONESIA = [
@@ -87,8 +106,8 @@ const INDONESIA = [
     const s = x => angka(x, 65), up = s("3*.5 4*.5");
     return [bars("r", R.b, "F3 C3", V.b, "F3", R.b, "F3*2"), bars("C4", R.t, "A3 r*.5 A3*.5", V.t, "C4", R.t, "A3*2"), bars("F4", R.a, "C4 r*.5 C4*.5", V.a, "F4", R.a, "C4*2"),
       bars(up, s(R.s), s("1 1*.5 1*.5"), s(V.s), up, s(R.s), "F4*2")];
-  })(), vow: ["u", "u", "o", (r => r + "auaauuiaaoeiaeuaaiauaauuuaaoeiaeeuai" + r)("aaaaeaaaaaaeeeiaoaauaaaaaae")] },
-  { name: "Lir-Ilir", by: "Tembang dolanan Jawa", bpm: 84, key: 2, vow: ["u", "o", "u", "ii" + "iiii" + "iiau" + "euui" + "iai" + "oooo" + "oaeu" + "eaea" + "aaa" + "ooaa" + "ooee" + "oiiu" + "iuu" + "uuee" + "oaoa" + "uooi" + "oooi" + "ooooi" + "oouii" + "eaii" + "iooo" + "ouao" + "oaoe" + "oeoo" + "euua" + "aeua" + "euue" + "aaaa" + "eo" + "ua" + "ooo" + "uuu" + "aa" + "iiiii" + "o"], parts: (() => {
+  })(), vow: ["", "", "", (r => r + "auaauuiaaoeiaeuaaiauaauuuaaoeiaeeuai" + r)("aaaaeaaaaaaeeeiaoaauaaaaaae")] },
+  { name: "Lir-Ilir", by: "Tembang dolanan Jawa", bpm: 84, key: 2, vow: ["", "", "", "ii" + "iiii" + "iiau" + "euui" + "iai" + "oooo" + "oaeu" + "eaea" + "aaa" + "ooaa" + "ooee" + "oiiu" + "iuu" + "uuee" + "oaoa" + "uooi" + "oooi" + "ooooi" + "oouii" + "eaii" + "iooo" + "ouao" + "oaoe" + "oeoo" + "euua" + "aeua" + "euue" + "aaaa" + "eo" + "ua" + "ooo" + "uuu" + "aa" + "iiiii" + "o"], parts: (() => {
     const e = s => s.split(" ").map(n => n + "*.5").join(" "); // a run of eighth notes
     const D = "D3 A2", Fs = "F#3 D3", Bm = "B2 F#3", A = "A2 E3";
     const line = bars(e("2' 3' 1' 1' 2' 3' 1' 1' 5 5 1' 1'"), "6", e("5 5 5 5 1' 1' 6 6 3 6"));
@@ -98,7 +117,7 @@ const INDONESIA = [
       bars("r", rep("A4*2 A4*2 F#4*2 F#4*2 E4*2 F#4*2 E4*2 A3 A4", 2), "A4*2 A4*2 F#4*2 F#4*2 E4*2 F#4*2 E4*2 A3*2 D4*2 A3*2 D4*2 A3*2 F#4*2 F#4*2 F#4*2 D4*2 A3*2 A3*2"),
       angka(bars(e("1' 1'"), line, e("5 5 2 3"), "1", e("1' 1'"), line, e("5 3 2 3"), "1 1'*.25 1'*.25 1'*.5 2'*.5 3'*.5 1'*.25 1'*.25 1'*.5 2'*.5 3'*.5 1'*.25 1'*.25 1'*.5", e("5 5 1' 1'"), "6 5*.25 5*.25 5*.5", e("5 5 1' 1' 6 6 3 6 5 3 2 3"), e("1 1 2 3 5 3 2 3 1 1 2 3 5 3 2 3"), "1 1 1' 5 6 5*.5 6*.5 1' 3*.5 6*.5 5*1.5 3*.5 2*.5 1*.5 2*.5 3*.25 2*.25 1*2"), 62)];
   })() },
-  { name: "Cublak-Cublak Suweng", by: "Tembang dolanan Jawa", bpm: 144, key: 7, crisp: [1, 1, 1, 0], vow: ["u", "ou", "oao", "u" + "auaueueeieeeaueuuueaeoeaeeaauueiaeiioeeooiioeeoo" + "u" + "auaueueeieeeaueuuueaeoeaeeaauueiaeiioeeooiioeeoo"], parts: (() => {
+  { name: "Cublak-Cublak Suweng", by: "Tembang dolanan Jawa", bpm: 144, key: 7, crisp: [1, 1, 1, 0], vow: ["", "", "", "u" + "auaueueeieeeaueuuueaeoeaeeaauueiaeiioeeooiioeeoo" + "u" + "auaueueeieeeaueuuueaeoeaeeaauueiaeiioeeooiioeeoo"], parts: (() => {
     const form = "G G D G D G E G E G D G D".split(" "); // harmony per bar, kept inside the five-note scale
     const lay = o => form.map(c => o[c]).join(" ");
     const b = lay({ G: "G2 r D3 r", D: "D3 r A2 r", E: "E3 r D3 r" });
@@ -108,7 +127,7 @@ const INDONESIA = [
     return [bars("G2 r D3 r", b, "G2 r D3 r", b, "G2*4"), bars("r*4", t, "r*.5 B3*.5 G3*.5 B3*.5 B3 r", t, "B3*4"),
       bars("r*4 r*36", form.slice(9).map(c => A[c]).join(" "), "D4*3 r", lay(A), "D4*4"), angka(bars("r*3 3", tune, "3", tune.replace(/3\*3$/, "3*4")), 67)];
   })() },
-  { name: "Rimba Senja", by: "Gubahan baru", bpm: 108, key: 0, crisp: [1, 1, 1, 1], vow: ["u", "oou", "aao", "aoaeia"], parts: (() => {
+  { name: "Rimba Senja", by: "Gubahan baru", bpm: 108, key: 0, crisp: [1, 1, 1, 1], vow: ["", "", "", "aoaeia"], parts: (() => {
     const b = "C3 r*.5 C3*.5 G2 A2 C3 r*.5 C3*.5 D3 G2", t = "r*.5 G3*.5 A3*.5 G3*.5 r*.5 E3*.5 G3 r*.5 G3*.5 A3*.5 C4*.5 r*.5 A3*.5 G3", a = "E4*.5 D4*.5 r*.5 E4*.5 r*.5 D4*.5 C4 E4*.5 D4*.5 r*.5 E4*.5 G4*.5 E4*.5 D4";
     const s = "G4*1.5 A4*.5 C5*2 D5 C5*.5 A4*.5 G4*2 E4*1.5 G4*.5 A4*2 G4*3 r C5*1.5 D5*.5 E5*2 D5 C5*.5 A4*.5 C5*2 A4 G4*.5 E4*.5 D4 E4 G4*3 A4";
     return [rep(b, 7) + " C3*4", "r*8 " + rep(t, 6) + " G3*4", "r*16 " + rep(a, 5) + " E4*4", "r*24 " + s + " C5*4"];
@@ -140,7 +159,7 @@ const INDONESIA = [
   arrange({ name: "Meyong-Meyong", by: "Lagu anak Bali", bpm: 92, to: 67, styles: ["arp", "kron"], vow: "eoeoaieiueeoeoaieiueiueeeeuioooeeeaeuui",
     mel: "0 0 [0 5][7 5]|7 [. 7][1' 7][5 4]|5 . [0 5][7 5]|7 [. 7][1' 7][5 4]|5 [0 5][7 5][4 3]|4 [. 4][5 7][1' 5]|7 1' 7 5|4 3 5 4|3 . . 0",
     ch: "C|Em|G|Em|G|F|Em|F G7|Em" }),
-  arrange({ name: "Nina Bobo", by: "Lagu pengantar tidur Indonesia", bpm: 92, to: 67, styles: ["arp"], sing: ["u", "u", "o"], vow: "iaooooiiaooaaiaoooiiiau".repeat(2) + "ooaooaaiuaaaaiaoooiiiau",
+  arrange({ name: "Nina Bobo", by: "Lagu pengantar tidur Indonesia", bpm: 92, to: 67, styles: ["arp"], vow: "iaooooiiaooaaiaoooiiiau".repeat(2) + "ooaooaaiuaaaaiaoooiiiau",
     mel: "3 . 3 2|1 . 2 3|4 5 4 3|2 . . 0|5, 5, 7, 1|2 4 3 2|1 . 3 2|1 . . 0|3 . 3 2|1 . 2 3|4 5 4 3|2 . . 0|5, 5, 7, 1|2 4 3 2|1 . 3 2|1 . . 0|5 5 5 5|5 . 6 7|1' . 7 6|5 . . 0|6 6 6 6|5 1' 5 4|3 . 3 2|1 . . 0",
     ch: "C|C|Dm|Dm|G|G|C|C|C|C|Dm|Dm|G|G|C|C|C|C|F|C|F|C|G|C" }),
   arrange({ name: "O Ina Ni Keke", by: "Lagu rakyat Sulawesi Utara", bpm: 104, to: 64, styles: ["oom"], vow: "oiaieeaeiaoaeaieaueeoaeo".repeat(2) + "eaeeaeeaeooaioiaaoaeaiea".repeat(2),
@@ -152,13 +171,13 @@ const INDONESIA = [
   arrange({ name: "Potong Bebek Angsa", by: "Lagu rakyat Nusa Tenggara Timur", bpm: 108, beats: 2, to: 67, styles: ["oom", "kron"], vow: "ooeeaaaaiuaioaiaaaaaeaai" + "ooeiiooeaaaaaaaaaaaaa".repeat(2),
     mel: "[5, 5,][1 1]|1 1|[7, 1][2 7,]|1 1|[5, 5,][1 2]|3 3|[2 3][4 2]|3 3|4 [6 4]|2 4|3 [5 3]|1 3|[2 3][4 2]|[7, 5,][6, 7,]|1 3|5 .|4 [6 4]|2 4|3 [5 3]|1 3|[2 3][4 2]|[7, 5,][6, 7,]|1 3|1 .",
     ch: "C|C|G|C|C|C|G|C|F|G|C|Am|Dm|G|C|C7|F|G|C|Am|Dm|G|C G|C" }),
-  arrange({ name: "Sarinande", by: "Lagu rakyat Maluku", bpm: 108, to: 65, styles: ["arp"], sing: ["u", "u", "o"], vow: "aiaeuiaiae" + "eaaaiaauea" + "auaaauaaaaaaaiauiaa".repeat(2),
+  arrange({ name: "Sarinande", by: "Lagu rakyat Maluku", bpm: 108, to: 65, styles: ["arp"], vow: "aiaeuiaiae" + "eaaaiaauea" + "auaaauaaaaaaaiauiaa".repeat(2),
     mel: "0 5, 6, 5,|3 . . 4|2 [. 1#] 2 3|1 . . .|0 2 3 4|5 . . 6|4 [. 3] 4 5|3 . . .|0 1 1 1|6 . . 7|1' . 7 6|5 . . .|0 3 5 1'|7 . 6 5|2 . 4 5|3 . . .|0 1 1 1|6 . . 7|1' . 7 6|5 . . .|0 3 5 1'|7 . 6 5|2 . 4 3|1 . . 0",
     ch: "C|C|G|C|G7|C|Dm G7|C|C7|F|F|C|Am7|G|Dm G7|C|C7|F|F|C|Am7|G|Dm G7|C" }),
   arrange({ name: "Si Patokaan", by: "Lagu rakyat Sulawesi Utara", bpm: 116, beats: 2, to: 65, styles: ["oom", "kron"], vow: "aaaaiaoaaaeoeoooaaa" + "aaaaiaoaaaeoeoooaa" + "aoaeoaaaauaeaeouaae".repeat(2),
     mel: "[1 1][. 1]|1 [5 5]|3 [. 2]|1 [4 3]|2 [. 1]|7, [6, 7,]|1 [. 1]|1 0|[1 1][. 1]|1 [5 5]|3 [. 2]|1 [4 3]|2 [. 1]|7, [6, 7,]|1 [. 1]|1 [5 5]|6 1'|1' [7 6]|5 1'|3 [6 5]|4 [. 3]|2 [5 4]|3 4|5 [5 5]|6 1'|1' [7 6]|5 1'|1' [7 1']|2' [. 1']|7 [6 7]|1' [. 1']|1' 0",
     ch: "C|C|Am|Am|Dm|G|C|C|C|C|Am|Am|Dm|G|C|C7|F|F|C|Am|Dm|G|C|C7|F|F|C|Am|Dm|G|C|C" }),
-  arrange({ name: "Soleram", by: "Lagu rakyat Riau", bpm: 88, to: 64, styles: ["arp"], sing: ["u", "u", "o"], vow: "oeaooeeaoeaaaaaiaaaiaaaiiuaaaaiiueaaiia" + "oeaaooeeaoeaaaaaaiaaaiaaaiiuaaaaiiueaaiia",
+  arrange({ name: "Soleram", by: "Lagu rakyat Riau", bpm: 88, to: 64, styles: ["arp"], vow: "oeaooeeaoeaaaaaiaaaiaaaiiuaaaaiiueaaiia" + "oeaaooeeaoeaaaaaaiaaaiaaaiiuaaaaiiueaaiia",
     mel: "0 0 0 [1 2]|3 . [4 5][4 3]|2 . 0 [3 4]|5 . [6 5][4 6]|5 . [0 5][6 7]|1' [. 7][6 5][4 5]|3 [. 2][1 5][5 5]|[6 4][. 2][7, 1][3 2]|1 . 0 [1 2]|[3 3] . [4 5][4 3]|2 . . [3 4]|[5 5] . [6 5][4 6]|5 . [0 5][6 7]|1' [. 7][6 5][4 5]|3 [. 2][1 5][5 5]|[6 4][. 2][7, 1][3 2]|1 . . 0",
     ch: "-|C|G|C F|C C7|F G|C Am7|Dm G|C G|C|G|C F|C C7|F G|C Am7|Dm G|C" }),
   arrange({ name: "Yamko Rambe Yamko", by: "Lagu rakyat Papua", bpm: 100, to: 67, styles: ["drum"], vow: "eaoaeaoaoaaoe".repeat(2) + "eioieuaoooeouaouoaeae".repeat(2) + "oeo" + "eoeiooeoeoeiooeoeoeiooeoeoeio",
@@ -275,7 +294,7 @@ const INDONESIA = [
   arrange({ name: "Laut Raja Ampat", by: "Gubahan baru untuk Papua Barat Daya", bpm: 108, to: 65, styles: ["oom", "kron"], vow: "aoeaiauoeaoiaeua",
     mel: "0 5 [5 6] 5|3 . . [3 4]|5 5 [6 5] 3|2 . . 0|0 4 [4 5] 4|2 . . [2 3]|4 4 [5 4] 2|3 . . 0|0 5 [5 6] 5|1' . . [7 6]|6 6 [1' 6] 5|6 . . 0|4 . [5 6] 4|3 . [4 5] 3|2 [2 3] 4 7,|1 . . 0",
     ch: "C|C|C|G|G7|G7|G7|C|C|C7|F|F|Dm|C|G7|C" }),
-  arrange({ name: "Fajar Paniai", by: "Gubahan baru untuk Papua Tengah", bpm: 104, beats: 3, to: 67, styles: ["hold", "arp", "oom"], sing: ["u", "u", "o"], vow: "aoaeoaiaoe",
+  arrange({ name: "Fajar Paniai", by: "Gubahan baru untuk Papua Tengah", bpm: 104, beats: 3, to: 67, styles: ["hold", "arp", "oom"], vow: "aoaeoaiaoe",
     mel: "1 3 5|1' . 5|3 5 3|1 . .|1 3 5|1' . [5 1']|5 3 1|5, . .|1' . 5|3 . 5|1' 5 3|5 . .|3 . 1|5, . 1|3 1 5,|1 . .",
     ch: "C|C|Em|Am|C|C|C|G|C|Em|Am|G|C|C|C G G|C" }),
   arrange({ name: "Lembah Baliem", by: "Gubahan baru untuk Papua Pegunungan", bpm: 120, to: 67, styles: ["drum", "oom"], vow: "oeaoeaioeaoa",
@@ -298,33 +317,33 @@ const KANON = (() => {
   return [rep(g, 5) + " D3*4", voice(50, 32, 3) + " F#3*4", voice(62, 16, 4) + " D4*4", voice(62, 0, 4) + " " + angka(half(v1), 62) + " D5*4"];
 })();
 const DUNIA = [
-  { name: "Ode an die Freude", by: "Ludwig van Beethoven, Simfoni No. 9, 1824", bpm: 116, key: 7, vow: ["u", "o", "o", "aeoaieoa"], parts: (() => {
+  { name: "Ode an die Freude", by: "Ludwig van Beethoven, Simfoni No. 9, 1824", bpm: 116, key: 7, vow: ["", "", "", "aeoaieoa"], parts: (() => {
     const A = { s: "B4 B4 C5 D5 D5 C5 B4 A4 G4 G4 A4 B4", a: "G4 G4 G4 G4 G4 G4 G4 F#4 D4 E4 F#4 G4", t: "D4 D4 E4 D4 D4 E4 D4 D4 B3 B3 A3 D4", b: "G3 G3 C3 B2 B2 C3 D3 D3 G2 E3 D3 G3" };
     const x = { s: "B4*1.5 A4*.5 A4*2", a: "G4*1.5 F#4*.5 F#4*2", t: "D4*1.5 D4*.5 D4*2", b: "D3*1.5 D3*.5 D3*2" };
     const y = { s: "A4*1.5 G4*.5 G4*2", a: "F#4*1.5 D4*.5 D4*2", t: "C4*1.5 B3*.5 B3*2", b: "D3*1.5 G2*.5 G2*2" };
     const B = { s: "A4 A4 B4 G4 A4 B4*.5 C5*.5 B4 G4 A4 B4*.5 C5*.5 B4 A4 G4 A4 D4*2", a: "F#4 F#4 G4 D4 F#4 F#4 G4 D4 F#4 F#4 G4 F#4 E4 E4 A3*2", t: "D4 D4 D4 B3 D4 D4 D4 B3 D4 D4 D4 B3 B3 C#4 F#3*2", b: "D3 D3 G2 B2 D3 D3 G2 G2 D3 D3 B2 D#3 E3 A2 D3*2" };
     return "btas".split("").map(k => bars(A[k], x[k], A[k], y[k], B[k], A[k], y[k]));
   })() },
-  { name: "Frère Jacques", by: "Lagu anak Prancis", bpm: 122, key: 5, vow: ["eeae", "eeae", "eeae", "eeae"],
+  { name: "Frère Jacques", by: "Lagu anak Prancis", bpm: 122, key: 5, vow: ["", "", "", ""],
     parts: ["r*24 " + rep(JACQUES(-1), 2), "r*16 " + rep(JACQUES(-1), 2), "r*8 " + rep(JACQUES(0), 2), rep(JACQUES(0), 2)] },
-  { name: "Stille Nacht", by: "Franz Xaver Gruber, 1818", bpm: 104, key: 0, vow: ["u", "u", "o", "aaauuuieea"], parts: (() => {
+  { name: "Stille Nacht", by: "Franz Xaver Gruber, 1818", bpm: 104, key: 0, vow: ["", "", "", "aaauuuieea"], parts: (() => {
     const c = { s: "G4*1.5 A4*.5 G4 E4*3", a: "E4*1.5 F4*.5 E4 C4*3", t: "C4*3 G3*3", b: "C3*3 C3*3" };
     const g = { s: "D5*2 D5 B4*3 C5*2 C5 G4*3", a: "F4*2 F4 F4*3 G4*2 G4 E4*3", t: "B3*2 B3 D4*3 E4*2 E4 C4*3", b: "G3*2 G3 G2*3 C3*2 C3 C3*3" };
     const f = { s: "A4*2 A4 C5*1.5 B4*.5 A4", a: "F4*2 F4 A4*1.5 G4*.5 F4", t: "C4*2 C4 C4*3", b: "F3*2 F3 F3*3" };
     const z = { s: "D5*2 D5 F5*1.5 D5*.5 B4 C5*3 E5*3 C5 G4 E4 G4*1.5 F4*.5 D4 C4*6", a: "F4*2 F4 F4*3 E4*3 G4*3 G4 E4 C4 B3*3 G3*6", t: "B3*2 B3 D4*3 C4*3 C4*3 E4 C4 G3 F3*3 E3*6", b: "G3*2 G3 G2*3 C3*3 C3*3 G2*3 G2*3 C3*6" };
     return "btas".split("").map(k => bars(c[k], c[k], g[k], f[k], c[k], f[k], c[k], z[k]));
   })() },
-  { name: "Amazing Grace", by: "Lagu rakyat Amerika", bpm: 84, key: 7, vow: ["o", "u", "o", "aeieaoeieou"], parts: [
+  { name: "Amazing Grace", by: "Lagu rakyat Amerika", bpm: 84, key: 7, vow: ["", "", "", "aeieaoeieou"], parts: [
     "G2 G2*3 G3*2 F3 E3*2 C3 G2*3 G2*3 E3*2 A2 D3*3 D3*2 B2 G2*3 G2*3 C3*3 G2*3 E3*3 D3*2 D3 G2*5",
     "G3 B3*3 B3*3 C4*2 G3 G3*3 B3*3 E4*2 C#4 A3*3 C4*2 D4 B3*3 B3*3 C4*2 G3 G3*3 B3*3 B3*2 C4 C4*3 B3*2",
     "B3 D4*3 D4*3 E4*2 C4 B3*3 D4*3 G4*2 G4 F#4*3 F#4*2 G4 G4*3 G4*2 F4 E4*2 C4 B3*3 E4*3 G4*2 F#4 E4*3 D4*2",
     "D4 G4*2 B4*.5 G4*.5 B4*2 A4 G4*2 E4 D4*2 D4 G4*2 B4*.5 G4*.5 B4*2 A4 D5*5 B4 D5*2 B4*.5 G4*.5 B4*2 A4 G4*2 E4 D4*2 D4 G4*2 B4*.5 G4*.5 B4*2 A4 G4*5"] },
-  { name: "Auld Lang Syne", by: "Lagu rakyat Skotlandia", bpm: 104, key: 5, vow: ["u", "o", "o", "oaaieaoei"], parts: [
+  { name: "Auld Lang Syne", by: "Lagu rakyat Skotlandia", bpm: 104, key: 5, vow: ["", "", "", "oaaieaoei"], parts: [
     bars("F2", "F3*2 F3 F3 C3*2 C3 C3 F3*2 F3 A2 Bb2*3 Bb2 F3*2 F3 F3 C3*2 C3 C3 Bb2*2 C3 C3 F2*3", "Bb2", "F3*2 F3 F3 C3*2 C3 Bb2 F3*2 F3 A2 Bb2*3 Bb2 F3*2 F3 F3 C3*2 C3 C3 Bb2*2 C3 C3 F2*4"),
     bars("F3", "A3*2 A3 C4 Bb3*2 Bb3 C4 A3*2 C4 Eb4 D4*3 D4 C4*2 C4 A3 Bb3*2 Bb3 C4 Bb3*1.5 F3*.5 G3 E3 C3*3", "Bb3", "C4*2 C4 A3 Bb3*2 Bb3 Bb3 C4*2 C4 Eb4 D4*3 D4 C4*2 C4 A3 Bb3*2 Bb3 C4 Bb3*1.5 F3*.5 G3 E3 C3*4"),
     bars("A3", "C4*2 C4 F4 E4*2 E4 E4 C4*2 F4 F4 F4*3 F4 F4*2 F4 C4 E4*2 E4 E4 D4*1.5 Bb3*.5 Bb3 Bb3 A3*3", "F4", "F4*2 F4 C4 E4*2 E4 F4 F4*2 F4 F4 F4*3 F4 F4*2 F4 C4 E4*2 E4 E4 D4*1.5 Bb3*.5 Bb3 Bb3 A3*4"),
     bars("C4", "F4*1.5 F4*.5 F4 A4 G4*1.5 F4*.5 G4 A4 F4*1.5 F4*.5 A4 C5 D5*3 D5 C5*1.5 A4*.5 A4 F4 G4*1.5 F4*.5 G4 A4 F4*1.5 D4*.5 D4 C4 F4*3", "D5", "C5*1.5 A4*.5 A4 F4 G4*1.5 F4*.5 G4 D5 C5*1.5 A4*.5 A4 C5 D5*3 D5 C5*1.5 A4*.5 A4 F4 G4*1.5 F4*.5 G4 A4 F4*1.5 D4*.5 D4 C4 F4*4")] },
-  arrange({ name: "Twinkle, Twinkle, Little Star", by: "Melodi rakyat Prancis", bpm: 104, to: 65, styles: ["hold", "arp"], sing: ["u", "u", "o"], vow: "auieauaeioaeieoaieauaeio",
+  arrange({ name: "Twinkle, Twinkle, Little Star", by: "Melodi rakyat Prancis", bpm: 104, to: 65, styles: ["hold", "arp"], vow: "auieauaeioaeieoaieauaeio",
     mel: "1 1 5 5|6 6 5 .|4 4 3 3|2 2 1 .|5 5 4 4|3 3 2 .|5 5 4 4|3 3 2 .|1 1 5 5|6 6 5 .|4 4 3 3|2 2 1 .",
     ch: "C|F C|F C|G C|C F|C G|C F|C G|C|F C|F C|G C" }),
   arrange({ name: "Greensleeves", by: "Lagu rakyat Inggris", bpm: 138, beats: 3, to: 70, styles: ["oom"], vow: "aaioueaieoaieuoaio",
@@ -339,19 +358,19 @@ const DUNIA = [
   arrange({ name: "Korobeiniki", by: "Lagu rakyat Rusia", bpm: 132, to: 69, styles: ["hold", "oom", "kron"], vow: "oiauaieaoaieoaueiaoe",
     mel: "3 [7, 1] 2 [1 7,]|6, [6, 1] 3 [2 1]|7, [. 1] 2 3|1 6, 6, 0|2 [. 4] 6 [5 4]|3 [. 1] 3 [2 1]|7, [7, 1] 2 3|1 6, 6, 0",
     ch: "E|Am|E|Am|Dm|C|E|Am" }),
-  arrange({ name: "Wiegenlied", by: "Johannes Brahms, 1868", bpm: 88, beats: 3, to: 65, styles: ["arp"], sing: ["u", "u", "o"], vow: "ueaeuaioeeaieeeeuieeooeuieoiieiueea",
+  arrange({ name: "Wiegenlied", by: "Johannes Brahms, 1868", bpm: 88, beats: 3, to: 65, styles: ["arp"], vow: "ueaeuaioeeaieeeeuieeooeuieoiieiueea",
     mel: "0 0 [3 3]|5 [. 3] 3|5 . [3 5]|1' 7 [. 6]|6 5 [2 3]|4 2 [2 3]|4 . [2 4]|[7 6] 5 7|1' . [1 1]|1' . [6 4]|5 . [3 1]|4 5 6|5 . [1 1]|1' . [6 4]|5 . [3 1]|4 3 [. 2]|1 . .",
     ch: "-|C|C|C|C|G|G|G7|C|F|C|G7|C|F|C|G|C" }),
-  arrange({ name: "Mo Li Hua", by: "Lagu rakyat Tiongkok", bpm: 88, to: 65, styles: ["arp"], sing: ["u", "u", "o"], vow: "aoueiaeoiaeiuaoia",
+  arrange({ name: "Mo Li Hua", by: "Lagu rakyat Tiongkok", bpm: 88, to: 65, styles: ["arp"], vow: "aoueiaeoiaeiuaoia",
     mel: "3 [3 5][6 1'][1' 6]|5 [5 6] 5 .|3 [3 5][6 1'][1' 6]|5 [5 6] 5 .|5 5 5 [3 5]|6 6 5 .|3 [2 3] 5 [3 2]|1 [1 2] 1 .|[3 2][1 3] 2 [. 3]|5 [6 1'] 5 .|2 [3 5][2 3][1 6,]|5, . 6, 1|2 [. 3][1 2][1 6,]|5, . . .",
     ch: "C Am|C|C Am|C|C|F C|C|C|Am G|C|G Am|C Am|G Am|C" }),
   arrange({ name: "My Bonnie Lies over the Ocean", by: "Lagu rakyat Skotlandia", bpm: 160, beats: 3, to: 72, styles: ["oom"], vow: "aoieoeeoea" + "aoieoeeea" + "aoieoeeoea" + "oiaaoieoi" + "iaiaoiaaoieoii" + "iaiaoiaaoieoi",
     mel: "0 0 5,|3 2 1|2 1 6,|5, 3, .|. . 5,|3 2 1|1 7, 1|2 . .|. . 5,|3 2 1|2 1 6,|5, 3, .|. . 5,|6, 2 1|7, 6, 7,|1 . .|. . 0|5, . .|1 . .|6, . .|2 . 1|7, 7, 7,|7, 6, 7,|1 . 2|3 . .|5, . .|1 . .|6, . .|2 . 1|7, 7, 7,|7, 6, 7,|1 . .|. . 0",
     ch: "-|C|F|C|C|C|D|G|G|C|F|C|C|F|G|C|C|C|C|F|F|G|G|C|C|C|C|F|F|G|G|C|C" }),
-  arrange({ name: "O Tannenbaum", by: "Lagu rakyat Jerman", bpm: 96, beats: 3, to: 67, styles: ["hold", "arp"], sing: ["u", "u", "o"], vow: "oaeauoaeauieuiaiee" + "uuiuuoeaiauieeie" + "oaeauoaeauieuiaiee",
+  arrange({ name: "O Tannenbaum", by: "Lagu rakyat Jerman", bpm: 96, beats: 3, to: 67, styles: ["hold", "arp"], vow: "oaeauoaeauieuiaiee" + "uuiuuoeaiauieeie" + "oaeauoaeauieuiaiee",
     mel: "0 0 [0 5,]|[1 (. 1)] 1 [. 2]|[3 (. 3)] 3 [. 3]|[2 3] 4 7,|2 1 [0 5]|[5 3] 6 [. 5]|[5 4] 4 [. 4]|[4 2] 5 [. 4]|[4 3] 3 [0 5,]|[1 (. 1)] 1 [. 2]|[3 (. 3)] 3 [. 3]|[2 3] 4 7,|2 1 .",
     ch: "-|C|C|G|G C C|C F C|G|G|C|C|C|G|G C C" }),
-  arrange({ name: "Sakura Sakura", by: "Lagu rakyat Jepang", bpm: 84, to: 65, styles: ["hold", "arp"], sing: ["u", "u", "o"], vow: "aua" + "aua" + "aoioao" + "iaauiaiaauieou",
+  arrange({ name: "Sakura Sakura", by: "Lagu rakyat Jepang", bpm: 84, to: 65, styles: ["hold", "arp"], vow: "aua" + "aua" + "aoioao" + "iaauiaiaauieou",
     mel: "6 6 7 .|6 6 7 .|6 7 1' 7|6 [7 6] 4 .|3 1 3 4|3 [3 1] 7, .|6 7 1' 7|6 [7 6] 4 .|3 1 3 4|3 [3 1] 7, .|6 6 7 .|6 6 7 .|3 4 [7 6] 4|3 . . .",
     ch: "A5 E5|A5 E5|A5|F|Am|Am E5|A5|F|Am|Am E5|A5 E5|A5 E5|A5 F|E5" }),
   arrange({ name: "Happy Birthday to You", by: "Mildred J. Hill, Good Morning to All, 1893", bpm: 112, beats: 3, to: 67, styles: ["oom", "arp"], vow: "aieuuaieuuaieaiaieuu",
@@ -360,30 +379,30 @@ const DUNIA = [
   arrange({ name: "When the Saints Go Marching In", by: "Lagu gospel Amerika", bpm: 168, to: 67, styles: ["oom", "kron"], vow: "oeeieeieeioaiioaiaoueiaueeieoaii",
     mel: "0 1 3 4|5 . . .|0 1 3 4|5 . . .|0 1 3 4|5 . 3 .|1 . 3 .|2 . . .|0 3 3 2|1 . . 1|3 . 5 5|5 4 . .|0 0 3 4|5 . 3 .|1 . 2 .|1 . . .",
     ch: "C|C|C|C|C|C|C|G|G|C|C7|F|F|C|G|C" }),
-  { name: "Kanon in D", by: "Johann Pachelbel, akhir 1600-an", bpm: 126, key: 2, vow: ["u", "o", "a", "a"], parts: KANON },
+  { name: "Kanon in D", by: "Johann Pachelbel, akhir 1600-an", bpm: 126, key: 2, vow: ["", "", "", ""], parts: KANON },
   { name: "Row, Row, Row Your Boat", by: "Lagu anak Amerika", bpm: 112, key: 2, vow: Array(4).fill("oooueeoeieeiieiieiieiiiuae"), parts: round(ROW, 6, 12, 2) },
   arrange({ name: "Ach, du lieber Augustin", by: "Lagu rakyat Austria", bpm: 168, beats: 3, to: 67, styles: ["oom", "oom"], vow: "aueueuiauieaei",
     mel: "5 [. 6][5 4]|3 1 1|2 5, 5,|3 1 1|5 [. 6][5 4]|3 1 1|2 5, 5,|1 . .|2 5, 5,|3 1 1|2 5, 5,|3 1 1|5 [. 6][5 4]|3 1 1|2 5, 5,|1 . .",
     ch: "C|C|G|C|C|C|G|C|G|C|G|C|C|C|G|C" }),
-  arrange({ name: "Au clair de la lune", by: "Lagu rakyat Prancis", bpm: 116, to: 67, styles: ["hold", "oom"], sing: ["u", "u", "o"], vow: "oeeaueoaieoeaaueeaueuieeao",
+  arrange({ name: "Au clair de la lune", by: "Lagu rakyat Prancis", bpm: 116, to: 67, styles: ["hold", "oom"], vow: "oeeaueoaieoeaaueeaueuieeao",
     mel: "1 1 1 2|3 . 2 .|1 3 2 2|1 . . .|1 1 1 2|3 . 2 .|1 3 2 2|1 . . .|2 2 2 2|6, . 6, .|2 1 7, 6,|5, . . .|1 1 1 2|3 . 2 .|1 3 2 2|1 . . .",
     ch: "C|C G|C G|C|C|C G|C G|C|G|D|G D|G|C|C G|C G|C" }),
-  arrange({ name: "Aura Lee", by: "George R. Poulton, 1861", bpm: 88, to: 67, styles: ["hold"], sing: ["u", "u", "o"], vow: "aeaieieauaieaoaoeieau",
+  arrange({ name: "Aura Lee", by: "George R. Poulton, 1861", bpm: 88, to: 67, styles: ["hold"], vow: "aeaieieauaieaoaoeieau",
     mel: "5, 1 7, 1|2 6, 2 .|1 7, 6, 7,|1 . . .|5, 1 7, 1|2 6, 2 .|1 7, 6, 7,|1 . . .|3 3 3 .|3 3 3 .|3 2 1 2|3 . . .|3 3 4 3|2 6, 2 .|1 7, 6, 7,|1 . . .",
     ch: "C|D|G|C|C|D|G|C|C|Am|C|C|C|D|G|C" }),
-  arrange({ name: "Shchedryk", by: "Mykola Leontovych, 1916", bpm: 168, beats: 3, to: 62, styles: ["oom"], vow: "ioio",
+  arrange({ name: "Shchedryk", by: "Mykola Leontovych, 1916", bpm: 168, beats: 3, to: 62, styles: ["oom"], vow: "",
     mel: Array(16).fill("1' [7 1'] 6").concat(Array(8).fill("3' [2' 3'] 1'"), Array(8).fill("1' [7 1'] 6"), "6 . .").join("|"),
     ch: "Am|Am|Am|Am|Am|Am7|F|Dm|Am|Am7|F|Dm|Am|Am7|F|Dm|C|C|Am|Am|F|F|C|C|Am|Am7|F|Dm|Am|Am7|F|Dm|Am" }),
   arrange({ name: "Oh My Darling, Clementine", by: "Percy Montrose, 1884", bpm: 132, beats: 3, to: 67, styles: ["oom", "oom"], vow: "iaeiaaoeaaiooaaieoeieieeaieeie",
     mel: "0 0 [1 (. 1)]|1 5, [3 (. 3)]|3 1 [1 (. 3)]|5 5 [4 (. 3)]|2 . [2 (. 3)]|4 4 [3 (. 2)]|3 1 [1 (. 3)]|2 5, [7, (. 2)]|1 . .",
     ch: "-|C|C|C|G|G|C|G|C" }),
-  arrange({ name: "Swan Lake", by: "Pyotr Ilyich Tchaikovsky, 1876", bpm: 92, to: 72, styles: ["arp", "hold"], sing: ["u", "u", "o"], vow: "uoaaoeuoaiaoau",
+  arrange({ name: "Swan Lake", by: "Pyotr Ilyich Tchaikovsky, 1876", bpm: 92, to: 72, styles: ["arp", "hold"], vow: "",
     mel: "3 . [6, 7,][1 2]|3 [. 1] 3 [. 1]|3 [. 6,][1 6,][4, 1]|6, . . 0|3 . [6, 7,][1 2]|3 [. 1] 3 [. 1]|3 [. 6,][1 6,][4, 1]|6, . . .",
     ch: "Am|Am|Am F|Am|Am|Am|Am F|Am" }),
   arrange({ name: "What Shall We Do with the Drunken Sailor", by: "Lagu pelaut Irlandia", bpm: 208, to: 65, styles: ["oom", "drum"], vow: "aaieuiaueaioaaieuiaueaioaaieuiaueaioeiieooieiauieieiauieieiauieieiieoi",
     mel: "6 [6 6] 6 [6 6]|6 2 4 6|5 [5 5] 5 [5 5]|5 1 3 5|6 [6 6] 6 [6 6]|6 7 1' 2'|1' 6 5 3|2 . 2 .|6 . 6 [. 6]|6 2 4 6|5 . 5 [. 5]|5 1 3 5|6 . 6 [. 6]|6 7 1' 2'|1' 6 5 3|2 . 2 .",
     ch: "Dm|Dm|C|C|Dm|Dm|C|Dm|Dm|Dm|C|C|Dm|Dm|C|Dm" }),
-  arrange({ name: "Für Elise", by: "Ludwig van Beethoven, 1810", bpm: 144, beats: 3, to: 60, styles: ["hold"], sing: ["u", "u", "o"], vow: "uauaoaeo",
+  arrange({ name: "Für Elise", by: "Ludwig van Beethoven, 1810", bpm: 144, beats: 3, to: 60, styles: ["hold"], vow: "",
     mel: ["0 0 [3' 2'#]", "6 . [3' 2'#]", "6 [0 7][1' 2']|3' [. 5][4' 3']|2' [. 4][3' 2']|1' [. 3][2' 1']|7 . [3' 2'#]"].map(x => x + "|[3' 2'#][3' 7][2' 1']|6 [0 1][3 6]|7 [0 3][5# 7]|1' [0 3][3' 2'#]|[3' 2'#][3' 7][2' 1']|6 [0 1][3 6]|7 [0 3][1' 7]").join("|") + "|6 . .",
     ch: ["E", "Am", "Am|C|G|Am|E"].map(x => x + "|E|Am|E|Am|E|Am|E").join("|") + "|Am" }),
   arrange({ name: "Hänschen klein", by: "Lagu anak Jerman", bpm: 138, to: 67, styles: ["oom", "kron"], vow: "eeiiaaieieeieeia",
@@ -392,34 +411,34 @@ const DUNIA = [
   arrange({ name: "Home on the Range", by: "Lagu rakyat Amerika", bpm: 144, beats: 3, to: 67, styles: ["oom"], vow: "oieaoeeuaooeeieaaeoeaeoieaieoeiiaaueauieiaoueaoooeaeeeiaeaeoeaeoeioieaieoeiiaaueauieiaoueao",
     mel: "0 0 5,|5, 1 2|3 . [1 7,]|6, 4 4|4 . [4 4]|5 1 1|1 7, 1|2 . .|. . 5,|5, 1 2|3 . [1 7,]|6, 4 4|4 . [4 4]|3 2 1|7, 1 2|1 . .|. . 0|5 . .|4 3 2|3 . .|. . [5, 5,]|1 1 1|1 7, 1|2 . .|. . 5,|5, 1 2|3 . [1 7,]|6, 4 4|4 . [4 4]|3 2 1|7, 1 2|1 . .|. . 0",
     ch: "-|C|C|F|F|C|D|G|G|C|C|F|F|C|G|C|C|C|G|C|C|C|D|G|G|C|C|F|F|C|G|C|C" }),
-  arrange({ name: "Jesus bleibet meine Freude", by: "Johann Sebastian Bach, 1723", bpm: 190, beats: 3, to: 65, styles: ["hold", "oom"], sing: ["u", "u", "o"], vow: "aoaeoaaoeaoi",
+  arrange({ name: "Jesus bleibet meine Freude", by: "Johann Sebastian Bach, 1723", bpm: 190, beats: 3, to: 65, styles: ["hold", "oom"], vow: "aoaeoaaoeaoi",
     mel: "0 1 2|3 5 4|4 6 5|5 1' 7|1' 5 3|1 2 3|4 5 6|5 4 3|2 3 1|7, 1 2|5, 7, 2|4 3 2|3 1 2|3 5 4|4 6 5|5 1' 7|1' 5 3|1 2 3|2 5 4|3 2 1|5, 1 7,|1 . .",
     ch: "C|C|F|C|Am|Am|F|C|Dm|G|G|G7|C|C|F|C|Am|Am|G|Am|G|C" }),
   arrange({ name: "Joy to the World", by: "Lowell Mason, 1839", bpm: 160, to: 65, styles: ["hold", "oom"], vow: "ooueoeouieeieeeiaeeeeiaaaeieaaueaeiaaeauieaeiaaeauieaeeaaeauieai",
     mel: "1' . 7 [. 6]|5 . . 4|3 . 2 .|1 . . 5|6 . . 6|7 . . 7|1' . . 1'|1' 7 6 5|5 [. 4] 3 1'|1' 7 6 5|5 [. 4] 3 3|3 3 3 [3 4]|5 . . [4 3]|2 2 2 [2 3]|4 . . [3 2]|1 1' . 6|5 [. 4] 3 4|3 . 2 .|1 . . .",
     ch: "C G|C|C G|C|F|G|C|C|C|C|C|C|C|G|G|C F|C F|C G|C" }),
-  arrange({ name: "Largo", by: "Antonín Dvořák, Simfoni Z nového světa, 1893", bpm: 80, to: 65, styles: ["hold"], sing: ["u", "u", "o"], vow: "oioioioueooaoeaoaoea",
+  arrange({ name: "Largo", by: "Antonín Dvořák, Simfoni Z nového světa, 1893", bpm: 80, to: 65, styles: ["hold"], vow: "",
     mel: "3 [. 5] 5 .|3 [. 2] 1 .|2 [. 3] 5 [. 3]|2 . . .|3 [. 5] 5 .|3 [. 2] 1 .|2 [. 3] 2 [. 1]|1 . . .|6 [. 1'] 1' .|7 [. 5] 6 .|6 [. 1'] 7 [. 5]|6 . . .|6 [. 1'] 1' .|7 [. 5] 6 .|6 [. 1'] 7 [. 5]|6 . . .|3 [. 5] 5 .|3 [. 2] 1 .|2 [. 3] 2 [. 1]|1 . . .",
     ch: "C|C|G|G|C|C|G|C|Am|Em Am|Am Em|Am|Am|Em Am|Am Em|Am|C|C|G|C" }),
   arrange({ name: "London Bridge Is Falling Down", by: "Lagu anak Inggris", bpm: 138, to: 67, styles: ["oom", "kron", "arp"], vow: "oeiioaoaiaoaioaoeiioaoaieaei",
     mel: "5 [. 6] 5 4|3 4 5 .|2 3 4 .|3 4 5 .|5 [. 6] 5 4|3 4 5 .|2 . 5 .|3 1 . .",
     ch: "C|C|G|C|C|C|G|C" }),
-  arrange({ name: "Treulich geführt", by: "Richard Wagner, Lohengrin, 1850", bpm: 84, to: 65, styles: ["hold", "oom"], sing: ["u", "u", "o"], vow: "ioeiaoeaeieoaoe",
+  arrange({ name: "Treulich geführt", by: "Richard Wagner, Lohengrin, 1850", bpm: 84, to: 65, styles: ["hold", "oom"], vow: "ioeiaoeaeieoaoe",
     mel: "5, [1 (. 1)] 1 .|5, [2 (. 7,)] 1 .|5, [1 (. 4)] 4 [3 (. 2)]|1 [7, (. 1)] 2 .|5, [1 (. 1)] 1 .|5, [2 (. 7,)] 1 .|5, [1 (. 3)] 5 [3 (. 1)]|6, [2 (. 3)] 1 .",
     ch: "C|G C|C F|G|C|G C|C|Dm C" }),
-  arrange({ name: "Menuett in G", by: "Christian Petzold, sekitar 1725", bpm: 132, beats: 3, to: 65, styles: ["oom", "arp"], vow: "aoaeoaiaoaeoaaoe",
+  arrange({ name: "Menuett in G", by: "Christian Petzold, sekitar 1725", bpm: 132, beats: 3, to: 65, styles: ["oom", "arp"], vow: "",
     mel: "5 [1 2][3 4]|5 1 1|6 [4 5][6 7]|1' 1 1|4 [5 4][3 2]|3 [4 3][2 1]|7, [1 2][3 1]|2 . .|5 [1 2][3 4]|5 1 1|6 [4 5][6 7]|1' 1 1|4 [5 4][3 2]|3 [4 3][2 1]|2 [3 2][1 7,]|1 . .",
     ch: "C|C|F|C|G|C|G|G|C|C|F|C|G|C|G|C" }),
-  arrange({ name: "La primavera", by: "Antonio Vivaldi, Le quattro stagioni, 1725", bpm: 152, to: 67, styles: ["oom"], vow: "aaaeoaeaaaeoaeaaeoaoaeaoaaeaeaoeaoa",
+  arrange({ name: "La primavera", by: "Antonio Vivaldi, Le quattro stagioni, 1725", bpm: 152, to: 67, styles: ["oom"], vow: "",
     mel: "0 0 0 1" + "|3 3 3 [2 1]|5 . . [5 4]|3 3 3 [2 1]|5 . . [5 4]|3 [4 5] 4 3|2 . . 1".repeat(2) + "|5 [4 3] 4 5|6 5 . 1|5 [4 3] 4 5|6 5 . 1|6 5 4 3|2 . 1 1|5 [4 3] 4 5|6 5 . 1|5 [4 3] 4 5|6 5 . 1|6 5 4 3|2 . 1 .",
     ch: "-" + "|C|C|C|C|C G|G".repeat(2) + "|C|F C|C|F C|F C|G C".repeat(2) }),
   arrange({ name: "Old MacDonald Had a Farm", by: "Lagu anak Amerika", bpm: 152, to: 67, styles: ["oom", "kron"], vow: "oaoaaaieieoaoiaeeaaoeieieoiaaeeaaueiauaueeieaeieeaueeeoaoaaaieieo",
     mel: "1 1 1 5,|6, 6, 5, .|3 3 2 2|1 . . 5,|1 1 1 5,|6, 6, 5, .|3 3 2 2|1 . . [5, 5,]|1 1 1 [5, 5,]|1 1 1 .|[1 1] 1 [1 1] 1|[1 1][1 1] 1 1|1 1 1 5,|6, 6, 5, .|3 3 2 2|1 . . .",
     ch: "C|F C|C G|C|C|F C|C G|C|C|C|C|C|C|F C|C G|C" }),
-  arrange({ name: "Morgenstemning", by: "Edvard Grieg, Peer Gynt, 1875", bpm: 144, beats: 3, to: 65, styles: ["hold", "arp", "oom"], sing: ["u", "u", "o"], vow: "aeoaeoaeooaoaaeaeoaeoa",
+  arrange({ name: "Morgenstemning", by: "Edvard Grieg, Peer Gynt, 1875", bpm: 144, beats: 3, to: 65, styles: ["hold", "arp", "oom"], vow: "",
     mel: "5 3 2|1 2 3|5 3 2|1 [2 3][2 3]|5 3 5|6 3 6|5 3 2|1 . .",
     ch: "C|C|C|C|C|Am|C|C" }),
-  arrange({ name: "I Dovregubbens hall", by: "Edvard Grieg, Peer Gynt, 1875", bpm: 132, to: 66, styles: ["oom", "kron", "oom"], vow: "uououououououaouao",
+  arrange({ name: "I Dovregubbens hall", by: "Edvard Grieg, Peer Gynt, 1875", bpm: 132, to: 66, styles: ["oom", "kron", "oom"], vow: "",
     mel: "[6, 7,][1 2][3 1] 3|[2# 7,] 2# [2 6,#] 2|[6, 7,][1 2][3 1][3 6]|[5 3][1 3] 5 .|[6, 7,][1 2][3 1] 3|[2# 7,] 2# [2 6,#] 2|[6, 7,][1 2][3 1][3 6]|6 3 6, .",
     ch: "Am|B A#|Am|C|Am|B A#|Am|Am" }),
   arrange({ name: "Skip to My Lou", by: "Lagu rakyat Amerika", bpm: 144, to: 67, styles: ["oom", "kron", "arp"], vow: "uuuuoaiuuuuoaiuuuuoaiiuuaiai",
@@ -476,25 +495,25 @@ const DUNIA = [
   arrange({ name: "Good King Wenceslas", by: "Melodi Piae Cantiones, 1582", bpm: 120, to: 67, styles: ["oom", "kron"], vow: "uiieeaouoeeaoeeeoeeaaooeaeaeaeoeaooaeoeaaaeeaueaeaeieeaeuiaieueeuee",
     mel: "1 1 1 2|1 1 5, .|6, 5, 6, 7,|1 . 1 .|1 1 1 2|1 1 5, .|6, 5, 6, 7,|1 . 1 .|5 4 3 2|3 2 1 .|6, 5, 6, 7,|1 . 1 .|5, 5, 6, 7,|1 1 2 .|5 4 3 2|1 . 4 .|1 . . .",
     ch: "C|C G|Am G|C|C|C G|Am G|C|C G|C G C|Am G|C|C G|C G|C G|C F|C" }),
-  arrange({ name: "Les Anges dans nos campagnes", by: "Lagu Natal Prancis", bpm: 112, to: 67, styles: ["oom", "hold"], sing: ["u", "a", "a"], vow: "aeeeaeoaieiioeeaieeeaeoaieiioeeaioooooooooooooooiaieeieo",
+  arrange({ name: "Les Anges dans nos campagnes", by: "Lagu Natal Prancis", bpm: 112, to: 67, styles: ["oom", "hold"], vow: "aeeeaeoaieiioeeaieeeaeoaieiioeeaioooooooooooooooiaieeieo",
     mel: "3 3 3 5|5 [. 4] 3 .|3 2 3 5|3 [. 2] 1 .|3 3 3 5|5 [. 4] 3 .|3 2 3 5|3 [. 2] 1 .|5 . [6 5][4 3]|4 . [5 4][3 2]|3 . [4 3][2 1]|2 . . 5,|1 2 3 4|3 . 2 .|1 . . .|5 . [6 5][4 3]|4 . [5 4][3 2]|3 . [4 3][2 1]|2 . . 5,|1 2 3 4|3 . 2 .|1 . . .",
     ch: "C|G C|C|G C|C|G C|C|G C|C Am|F Dm|C G|G|C F|C G|C|C Am|F Dm|C G|G|C F|C G|C" }),
-  arrange({ name: "Eine kleine Nachtmusik", by: "Wolfgang Amadeus Mozart, 1787", bpm: 132, to: 67, styles: ["kron", "oom", "kron"], vow: "aaaaaaaaa",
+  arrange({ name: "Eine kleine Nachtmusik", by: "Wolfgang Amadeus Mozart, 1787", bpm: 132, to: 67, styles: ["kron", "oom", "kron"], vow: "",
     mel: "1 [0 5,] 1 [0 5,]|[1 5,][1 3] 5 .|4 [0 2] 4 [0 2]|[4 2][7, 2] 5, .|1 [0 5,] 1 [0 5,]|[1 5,][1 3] 5 .|4 [0 2] 4 [0 2]|[4 2][7, 2] 5, .|1 [0 5,] 1 [0 5,]|1 . . 0",
     ch: "C|C|G7|G|C|C|G7|G|C|C" }),
-  arrange({ name: "Rondo alla Turca", by: "Wolfgang Amadeus Mozart, 1783", bpm: 112, beats: 2, to: 64, styles: ["oom", "kron", "oom"], vow: "aaaaoaaaaoaaaaoaaaaaaaaaoaaaaaao",
+  arrange({ name: "Rondo alla Turca", by: "Wolfgang Amadeus Mozart, 1783", bpm: 112, beats: 2, to: 64, styles: ["oom", "kron", "oom"], vow: "",
     mel: "0 [7, 6, 5,# 6,]|[1 0][2 1 7, 1]|[3 0][4 3 2# 3]|[7 6 5# 6][7 6 5# 6]|1' [6 7]|[1' 7][6 5#]|[6 3][4 2]|1 [7, . . 6,]|6, 0",
     ch: "Am|Am|Am|E|Am|Am E|Am Dm|Am E|Am" }),
-  arrange({ name: "An der schönen blauen Donau", by: "Johann Strauss II, 1867", bpm: 168, beats: 3, to: 62, styles: ["oom"], vow: "aaaoooiiaaaoooiiaaaoooiiaaaoooiiaaaoooiiaaaoooiiaaaaaao",
+  arrange({ name: "An der schönen blauen Donau", by: "Johann Strauss II, 1867", bpm: 168, beats: 3, to: 62, styles: ["oom"], vow: "",
     mel: "1 1 3|5 . .|5' 0 5'|3' 0 3'|1 1 3|5 . .|5' 0 5'|4' 0 4'|7, 7, 2|6 . .|6 0 6|4' 0 4'|7, 7, 2|6 . .|6 0 6|3' 0 3'|1 1 3|5 . .|1' 0 1'|5 0 5|1 1 3|5 . .|1' 0 1'|6 0 6|2 2 4|6 . .|[5 4] 3 2|1 . .",
     ch: "C|C|C|C|C|C|C|G7|G7|G7|G7|G7|G7|G7|G7|C|C|C|C|C|C|C|C|F|Dm|Dm|G7|C" }),
-  arrange({ name: "Galop infernal", by: "Jacques Offenbach, Orphée aux enfers, 1858", bpm: 152, beats: 2, to: 67, styles: ["kron", "drum", "kron"], vow: "aaaaaaaaaaaaaaaaaaaaa",
+  arrange({ name: "Galop infernal", by: "Jacques Offenbach, Orphée aux enfers, 1858", bpm: 152, beats: 2, to: 67, styles: ["kron", "drum", "kron"], vow: "",
     mel: "1 1|[2 4][3 2]|5 5|[5 6][3 4]|2 2|[2 4][3 2]|[1 1'][7 6]|[5 4][3 2]|1 0",
     ch: "C|G7|C|C F|G7|G7|C G7|C G7|C" }),
-  arrange({ name: "Surprise Symphony", by: "Joseph Haydn, 1791", bpm: 92, beats: 2, to: 67, styles: ["hold", "kron", "oom"], sing: ["u", "u", "o"], vow: "aaaaaaaaaaaaaaoa",
+  arrange({ name: "Surprise Symphony", by: "Joseph Haydn, 1791", bpm: 92, beats: 2, to: 67, styles: ["hold", "kron", "oom"], vow: "",
     mel: "[1 1][3 3]|[5 5] 3|[4 4][2 2]|[7, 7,] 5,|[1 1][3 3]|[5 5] 3|[4 4][2 2]|[7, 7,] 5,|1 .",
     ch: "C|C|G7|G7|C|C|G7|G7|C" }),
-  arrange({ name: "Sinfonie Nr. 40", by: "Wolfgang Amadeus Mozart, 1788", bpm: 200, to: 65, styles: ["kron", "oom", "kron"], vow: "aaaaaaaaaoaaaaaaaaaaaaoa",
+  arrange({ name: "Sinfonie Nr. 40", by: "Wolfgang Amadeus Mozart, 1788", bpm: 200, to: 65, styles: ["kron", "oom", "kron"], vow: "",
     mel: "0 0 0 [4 3]|3 [4 3] 3 [4 3]|3 1' . [1' 7]|6 [6 5] 4 [4 3]|2 2 . [3 2]|2 [3 2] 2 [3 2]|2 7 . [7 6]|5# [5# 4] 3 [3 2]|1 1 0 [1 7,]|6, . . 0",
     ch: "Am|Am|Am|Dm|E7|E7|E7|E7|C E7|Am" }),
   arrange({ name: "La Cucaracha", by: "Lagu rakyat Meksiko", bpm: 160, to: 65, styles: ["oom", "drum"], vow: "auaaaauaaaaaoueeaiaoeieaoeieaaiuaaeuaa",
@@ -503,16 +522,16 @@ const DUNIA = [
   arrange({ name: "Daisy Bell", by: "Harry Dacre, 1892", bpm: 144, beats: 3, to: 65, styles: ["oom"], vow: "eiieieeeaeuuaaaaaaiaaaaaeoeuoeoeeaaiieaiaaaiaeaieuuuuoeoeeaaoaiieiuo",
     mel: "5 . .|3 . .|1 . .|5, . .|6, 7, 1|6, . 1|5, . .|. . .|2 . .|5 . .|3 . .|1 . .|6, 7, 1|2 . 3|2 . .|. . .|3 4 3|2 5 .|3 2 1|. . .|2 3 .|1 6, .|1 6, 5,|. . .|5, 1 .|3 2 .|5, 1 .|3 2 3|4 5 3|1 2 .|5, 1 .|. . .",
     ch: "C|C|C|C|F|C|G7|G7|G7|G7|C|C|D7|G7|G7|G7|C|G7|C|C|G7|F|F C|G7|C|G7|C|C|F C|G7|C|C" }),
-  arrange({ name: "Old Hundredth", by: "Louis Bourgeois, 1551", bpm: 92, to: 67, styles: ["hold", "kron"], sing: ["u", "u", "o"], vow: "eoooiaeoeiiaaeiaeeaeeaaoeeoaieiooaeaeoeoioo",
+  arrange({ name: "Old Hundredth", by: "Louis Bourgeois, 1551", bpm: 92, to: 67, styles: ["hold", "kron"], vow: "eoooiaeoeiiaaeiaeeaeeaaoeeoaieiooaeaeoeoioo",
     mel: "1 . 1 7,|6, 5, 1 2|3 . . .|3 . 3 3|2 1 4 3|2 . . .|1 . 2 3|2 1 6, 7,|1 . . .|5 . 3 1|2 4 3 2|1 . . .",
     ch: "C C C G|Am C Am G|C|C|G Am F C|G|C C G C|G Am F G|C|C|G F C G|C" }),
   arrange({ name: "Go Tell Aunt Rhody", by: "Lagu rakyat Amerika", bpm: 108, to: 67, styles: ["oom", "kron", "arp"], vow: "oeaoioeaoioeaoieoeouie",
     mel: "3 . 3 2|1 . 1 .|2 2 3 2|1 . . .|5 . 5 4|3 . 3 .|2 1 2 3|1 . . .",
     ch: "C|C|G|C|C|C|G|C" }),
-  arrange({ name: "O wie wohl ist mir am Abend", by: "Lagu kanon Jerman", bpm: 108, beats: 3, to: 67, styles: ["hold", "oom", "kron"], sing: ["u", "u", "o"], vow: "oaoeieeieeeaeeiiioooo",
+  arrange({ name: "O wie wohl ist mir am Abend", by: "Lagu kanon Jerman", bpm: 108, beats: 3, to: 67, styles: ["hold", "oom", "kron"], vow: "oaoeieeieeeaeeiiioooo",
     mel: "1 . 1|2 . 2|3 4 5|3 . .|5 . 5|6 . 6|5 4 3|1 . .|1 . 5,|1 . .|1 . 5,|1 . .",
     ch: "C|G|C|C|C|F|C|C|C|C|C|C" }),
-  arrange({ name: "Old Folks at Home", by: "Stephen Foster, 1851", bpm: 84, to: 65, styles: ["hold", "oom"], sing: ["u", "u", "o"], vow: "aaoaoeaieaaaeeaeaoeeaieoeoea",
+  arrange({ name: "Old Folks at Home", by: "Stephen Foster, 1851", bpm: 84, to: 65, styles: ["hold", "oom"], vow: "aaoaoeaieaaaeeaeaoeeaieoeoea",
     mel: "3 [. 2] 1 [3 2]|1 1' 6 1'|5 . 3 1|2 . . .|3 [. 2] 1 [3 2]|1 1' 6 1'|5 . 3 1|2 2 1 .",
     ch: "C|F|C|G|C|F|C|G C" }),
   arrange({ name: "Itsy Bitsy Spider", by: "Lagu anak Amerika", bpm: 112, to: 67, styles: ["oom", "kron"], vow: "eiiiiaeaiuaeaoaeaeaeaeaioaeieuaeaeaeaeaiiiiaeauaeoaeai",
@@ -524,7 +543,7 @@ const DUNIA = [
   arrange({ name: "The Farmer in the Dell", by: "Lagu anak Inggris", bpm: 104, beats: 2, to: 67, styles: ["oom", "kron", "oom"], vow: "eaeieeeaeieeaoeeioeaeie",
     mel: "0 [0 0 5,]|[1 . 1][1 . 1]|1 [0 0 2]|[3 . 3][3 . 3]|3 .|5 5|[6 . 5][3 . 1]|[2 . 3][3 . 2]|[2 . .] 1",
     ch: "C|C|C G|C|C|C|F C|G C|G C" }),
-  arrange({ name: "Jesus Loves Me", by: "William B. Bradbury, 1862", bpm: 104, to: 65, styles: ["hold", "oom"], sing: ["u", "u", "o"], vow: "eueoeiioeiieeeoiioeeooeoeueoeeueoeeueoeeieeo",
+  arrange({ name: "Jesus Loves Me", by: "William B. Bradbury, 1862", bpm: 104, to: 65, styles: ["hold", "oom"], vow: "eueoeiioeiieeeoiioeeooeoeueoeeueoeeueoeeieeo",
     mel: "5 3 3 2|3 5 5 .|6 6 1' 6|6 5 5 .|5 3 3 2|3 5 5 .|6 6 5 1|3 2 1 .|5 . 3 5|6 1' . .|5 . 3 1|3 2 . .|5 . 3 5|6 1' . 6|5 1 3 2|1 . . .",
     ch: "C|C|F|C|C|C|F C|G C|C|F|C|G|C|F|C G|C" })
 ];
@@ -547,7 +566,7 @@ const POP = [
   arrange({ name: "In the Good Old Summer Time", by: "George Evans, 1902", bpm: 144, beats: 3, to: 60, styles: ["oom", "kron"], vow: "ieooeiieoeiaioeiaaeiieaieaieooaoeaieiaieaaieooeaeiaeaeaeiaeooe",
     mel: "0 0 [5 6]|5 3 .|5 . 1'|3' . .|. 2' 1'|1' 2' .|1' . 6|5 . .|. 0 0|3 . 5|1' . 2'|3' . 2'|1' . .|2' . 3'|2' . 3'|2' . .|. 0 5|3 . 5|1' . 2'|3' . 2'|1' . 1'|1' . 2'|1' 6 1'|5 . .|. 0 5|3 . 5|1' 2' .|3' . 2'|1' . 5|6 1' .|1' . 2'|1' . .|. 0 0",
     ch: "-|C|C|C|C|F|F|C|G7|C|C|C|C|D7|D7|G|G7|C|C|C|C|F|F|C|G7|C|C|E7|Am|D7|G7|C|C" }),
-  arrange({ name: "El Choclo", by: "Ángel Villoldo, 1903", bpm: 104, beats: 2, to: 69, styles: ["drum", "drum"], sing: ["u", "a", "a"], vow: "aaaaoaaiaaoaaaiaaa",
+  arrange({ name: "El Choclo", by: "Ángel Villoldo, 1903", bpm: 104, beats: 2, to: 69, styles: ["drum", "drum"], vow: "",
     mel: "0 [0 3, 3, 4,]|[4, 3, 3, 6,] [6, 1 1 4]|[4 3] [0 3 3 6]|[6 3 3 1] [1 2 2 1]|[1 7,] [0 3, 3, 4,]|[4, 3, 3, 5,#] [5,# 7, 7, 4]|[4 3] [0 3 2# 3]|[7 5# 5# 3] [3 2 2 1]|[7, 6,] [0 3, 3, 4,]|[4, 3, 3, 6,] [6, 1 1 4]|[4 3] [0 3 3 6]|[6 3 3 1#] [1# 3 3 5]|[5 4] [0 4, 4, 4]|[4 3 3 2] [2 1 1 7,]|[7, . 6, 6,] [6, 1 7, 6,]|[6, . 5,# 7,] [7, 2 1 7,]|[6, 0] [0 5, 4,# 5,]|[4 4 . 4] [5 4 3 2#]|[4 3 . 7,] [2 1 7, 6,]|[1 7, . 4,] [7, 6, 5, 4,#]|[6, 5,] [0 3, 2,# 3,]|[2 2 . 2] [3 2 1 7,]|[2 1] [0 1 2 1]|[7, 6, 5,# 6,] [7, 1 2 2#]|[3 0] [0 3, 3, 4,]|[4, 3, 3, 6,] [6, 1 1 4]|[4 3] [0 3 3 6]|[6 3 3 1] [1 2 2 1]|[1 7,] [0 3, 3, 4,]|[4, 3, 3, 5,#] [5,# 7, 7, 4]|[4 3] [0 3 2# 3]|[7 5# 5# 3] [3 2 2 1]|[7, 6,] [0 3, 3, 4,]|[4, 3, 3, 6,] [6, 1 1 4]|[4 3] [0 3 3 6]|[6 3 3 1#] [1# 3 3 5]|[5 4] [0 4, 4, 4]|[4 3 3 2] [2 1 1 7,]|[7, . 6, 6,] [6, 1 7, 6,]|[6, . 5,# 7,] [7, 2 1 7,]|[6, 0] 0",
     ch: "-|Am|Am|Am|E7|E7|E7|E7|Am|Am|Am|A7|Dm|Dm|Am|E7|Am|G7|C|G7|C|E7|Am|Dm|E7|Am|Am|Am|E7|E7|E7|E7|Am|Am|Am|A7|Dm|Dm|Am|E7|Am" }),
   arrange({ name: "Waltzing Matilda", by: "Christina Macpherson dan Marie Cowan, 1903", bpm: 100, to: 67, styles: ["oom", "kron"], vow: "aoaoaaaaeaiaaoaaeuaeoeoaeieaeaeieeaaioaaaaiaaiaeouaaiaaiaeouaiaaeiaoaoaaaaeaiaaoaaeuaeoeoaeie",
@@ -562,7 +581,7 @@ const POP = [
   arrange({ name: "Let Me Call You Sweetheart", by: "Leo Friedman, 1910", bpm: 120, beats: 3, to: 59, styles: ["oom", "hold"], vow: "eeoueeaiaioueiaeieaeiieaeuoiieoioeaiaiaiooeeueeoeaeeaiaiaoaeeaiaiao",
     mel: "3 . 5|1' . 2'|3' 5 .|4# . 5|6 . .|6 . .|6 . .|. . .|7 . 6#|7 . 1'|2' 7 .|6 . 7|5 . .|5 . .|5 . .|. 4# 4|3 . 5|1' . 2'|3' 5 .|4# . 5|6 . .|6 . .|2' . .|. . .|2' . 1'|7 . 1'|3' 5 .|4' . 3'|6 . .|7 . .|1' . .|. . .",
     ch: "C|C|C|C|F|A7|D7|D7|G7|G7|G7|G7|C|A7|Dm|G|C|C|C|C|F|A7|D7|D7|F|B7|C|A7|D7|G7|C|C" }),
-  arrange({ name: "Core 'ngrato", by: "Salvatore Cardillo, 1911", bpm: 80, beats: 2, to: 62, styles: ["hold"], sing: ["u", "a", "a"], vow: "aiaiaaeeaiaeaeoeeoeaoaaoeaeoeaaeeooaeaaaaaieaooiiaoeaeooiaeaaeoeaiaieeoeaiaoaa",
+  arrange({ name: "Core 'ngrato", by: "Salvatore Cardillo, 1911", bpm: 80, beats: 2, to: 62, styles: ["hold"], vow: "aiaiaaeeaiaeaeoeeoeaoaaoeaeoeaaeeooaeaaaaaieaooiiaoeaeooiaeaaeoeaiaieeoeaiaoaa",
     mel: "3' .|[. 7] [7 3' 7]|6 .|. [7 1']|2' .|[. 7] [7 2' 7]|5 .|. .|4 1'|[. 4] [4 1' 4]|3 .|[. 5] [1 3]|5 .|. 3|[3 5 3 1 . .] .|. [3 . . 3]|5 .|[. 0] [5 . . 5]|6 .|[. 6] [7 1']|[7 6 5 6] [7 . . 5]|7 [7 . . 7]|6 [. 5 4 5]|[6 6] [1' 6]|[5 4 3 4] 5|[0 5] [4 3]|4 [. 3]|[2 3] [4 5]|[3 2 1 2] [3 3]|2 [. 1]|1 [. . 3 3]|5 [. . 5 5]|[7 6] [6 7]|[5 6 7 .] [0 0 7 7]|[2' 1'] [1' 2']|[7 1' 2' .] .|1' [2' 3']|[2' 1'] [7 6 5# 6]|1' 1'|[0 1'] [7 6 5 4]|[3 3 4 5] 3|5 .|5 .|. [. 0]|3' .|[. 7] [7 3' 7]|6 6|. [7 1']|2' .|[. 7] [7 2' 7]|5 .|. [5 0]|4 .|1' [. 4]|3 .|[. 5] [1 3]|5 .|3 .|[3 5 3 1 . .] .|. 0",
     ch: "C|C|F|F|G7|G7|C|C|Dm|Dm|C|C|G7|G7|C|C|C|C|Am|Am|Em|Em|F|F|C|C|Dm|Dm|C|G7|C|Em|B7|Em|Dm|G|Am|Am|F|F|C|G7|C|C|Am|Am|F|F|G7|G7|C|C|Dm|Dm|C|C|G|G7|C|C" }),
   arrange({ name: "When Irish Eyes Are Smiling", by: "Ernest R. Ball, 1912", bpm: 132, beats: 3, to: 62, styles: ["oom", "kron"], vow: "eeiaieaaioeiaieaeoiioaaeeiaaieaiaioaeoeaaeaieaaaieaeiaieiaeaeaoaieeaaaei",
@@ -571,7 +590,7 @@ const POP = [
   arrange({ name: "Peg o' My Heart", by: "Fred Fisher, 1913", bpm: 104, to: 61, styles: ["kron", "oom"], vow: "eoaeaieaoeaeaieaoeaeeaieaeaioaieaioaeoeaieaeoaeaieao",
     mel: "0 5 4# 4|[3 5] [6 7] . .|0 6 5 3|[4# 6] [1' 3'] . .|0 2' 1' 6|[6 5] [2' 6] . .|[6 5] [2' 6] . .|[3' 7] [2' 1'] [3 5] [7 6]|[5 5#] [7 6] [5 4#] [4 2]|[3 5] [6 7] . .|0 6 5 3|[4# 6] [1' 3'] . .|0 2' 1' 6|[6 5] [2' 6] . .|[6 5] [2' 6] [. 5] 3'|1' . . .|. 0 0 0",
     ch: "G7|C|C|D7|D7|G7|G7|C|Dm G7|C|C|D7|D7|G7|G7|C|C" }),
-  arrange({ name: "La Cumparsita", by: "Gerardo Matos Rodríguez, 1916", bpm: 96, to: 64, styles: ["drum", "hold"], sing: ["u", "a", "a"], vow: "uaaaaauaaaauaaaaaaaaaauaaaaauaaaaa",
+  arrange({ name: "La Cumparsita", by: "Gerardo Matos Rodríguez, 1916", bpm: 96, to: 64, styles: ["drum", "hold"], vow: "",
     mel: "0 0 0 [0 0 3 3]|3 2' 7 5#|[0 3] [4 3] 2# [3 . 3 3]|3 3' 1' 6|[0 3] [4 3] 2# [3 . 3 3]|3 2' 7 5#|[0 3] [4 3] 2# [3 . 3 3]|3 3' 1' 6|[0 3] [4 3] 2# 3|2 6 5# 6|[0 3] [4 3] 4 5#|3 [. . 2 1#] 1 .|[0 2#] [3 2] 3 4|2 [. . 1# 1] 7, .|[0 2] [1 7,] 6, 5,#|6, [. 4] [3 2] [1 7,]|6, [. 5,#] 6, .",
     ch: "-|E7|E7|Am|Am|E7|E7|Am|Am|Dm|Dm|Am|Am|E7|E7|Am E7|Am" }),
   arrange({ name: "How Ya Gonna Keep 'Em Down on the Farm?", by: "Walter Donaldson, 1919", bpm: 116, beats: 2, to: 72, styles: ["oom", "kron"], vow: "aoaoaaoaeaieaaoeaoaoaeaieaeoiaeaoaoaaoaeaaeaeaaieaaieaaieaaieaoaoaaoaeaaeaeaeoa",
@@ -646,10 +665,10 @@ const POP = [
   arrange({ name: "Hevenu Shalom Aleichem", by: "Lagu rakyat Ibrani", bpm: 120, to: 69, styles: ["oom", "kron"], vow: "eeuaoaeeeeuaoaeeeeuaoaeeeeuaoaoaoaoaeeeeuaoaeeeeuaoaeeeeuaoaeeeeuaoaoaoaoaeeeeuaoaeee",
     mel: "0 0 [0 3,] [6, 1]|3 . 1 [. 7,]|7, 6, [0 6,] [1 3]|6 . 4 [. 3]|3 2 [0 2] [3 4]|3 [. 7,] 3 [. 2]|2 1 [0 7,] [1 2]|3 3 3 3|[3 . . 2] [1 2] [3 3,] [6, 1]|3 . 1 [. 7,]|7, 6, [0 6,] [1 3]|6 . 4 [. 3]|3 2 [0 2] [3 4]|3 [. 7,] 3 [. 2]|2 1 [0 7,] [1 2]|3 3 3 3|[3 . . 2] [1 7,] 6, .",
     ch: "-|Am|Am|Dm|Dm|E7|Am|E7|E7|Am|Am|Dm|Dm|E7|Am|E7|E7 Am" }),
-  arrange({ name: "La raspa", by: "Lagu rakyat Meksiko", bpm: 112, beats: 2, to: 70, styles: ["oom", "kron"], vow: "aaaaaaaaaaaaaaaaaaaaaaaaaaaiaaiaaiaaaaaaiaaiaaiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  arrange({ name: "La raspa", by: "Lagu rakyat Meksiko", bpm: 112, beats: 2, to: 70, styles: ["oom", "kron"], vow: "",
     mel: "0 [0 0 5,]|[1 . 5,] [1 . 5,]|[1 0 0] [0 0 5,]|[1 2 1] [7, . 1]|[2 0 0] [0 0 5,]|[7, . 5,] [7, . 5,]|[7, 0 0] [0 0 5,]|[7, 1 7,] [6, . 7,]|[1 0 0] [3 . 5]|[1 1 1] [1 7, 1]|[2 0 0] [2 . 4]|[7, 7, 7,] [7, 6, 7,]|[1 0 0] [3 . 5]|[1 1 1] [1 7, 1]|[2 0 0] [2 . 4]|[7, 7, 7,] [7, 6, 7,]|[1 0 0] [0 0 5,]|[1 . 5,] [1 . 5,]|[1 0 0] [0 0 5,]|[1 2 1] [7, . 1]|[2 0 0] [0 0 5,]|[7, . 5,] [7, . 5,]|[7, 0 0] [0 0 5,]|[7, 1 7,] [6, . 7,]|[1 0 0] [0 5 4#]|[5 3 2#] [3 1 7,]|[1 . 5,] [. 3, 4,]|[5, 6, 7,] [1 2 3]|[4 . 2] [. 4 3]|[4 2 1#] [2 7, 6,#]|[7, . 5,] [. 5 4#]|[5 6 5] [4 3 2]|[1 0 0] 0",
     ch: "-|C|C|C|G7|G7|G7|G7|C|C|G7|G7|C|C|G7|G7|C|C|C|C|G7|G7|G7|G7|C|C|C|C|G7|G7|G7|G7|C" }),
-  arrange({ name: "Sobre las olas", by: "Juventino Rosas, 1888", bpm: 168, beats: 3, to: 69, styles: ["oom", "hold"], vow: "oeaoeaoeaoeaoeaeoaoeaoeaoeaoeaoeaeoaoeaoeaoeaoeaoeaoeaoeaoeaoeaoeaoeaoeaoeaoea",
+  arrange({ name: "Sobre las olas", by: "Juventino Rosas, 1888", bpm: 168, beats: 3, to: 69, styles: ["oom", "hold"], vow: "",
     mel: "3, [. 2,#] [3, 5,]|1 . [7, 1]|[2 1] [7, 1] [3, 5,]|7, [. 0] 0|4, [. 3,] [4, 5,]|7, . [6,# 7,]|[1 7,] [6,# 7,] [4, 7,]|3, [. 0] 0|3, [. 2,#] [3, 5,]|1 . [7, 1]|[2 1] [7, 1] [3, 5,]|6, [. 0] 0|6, [. 2] [4 6]|5 . [4 3]|[2 1] [7, 6,] [7, 2]|1 [. 0] [0 3]|[3 2#] [3 1'] [7 . . 6]|1' . [7 6]|[3 2#] [3 6] [5 . . 4]|7, [. 0] 0|[7, 6,#] [7, 6] [5 . . 4#]|6 . [5 4]|[7, 6,#] [7, 4] [3 2]|1 [. 0] [0 3]|[3 2#] [3 1'] [7 . . 6]|1' . [7 6]|[3 2#] [3 6] [5 . . 4]|6, [. 0] 0|[6, 5,#] [6, 4] [3 2]|1 . [7, 6,#]|[7, 2] [4 6] [. 5]|1 [. 0] 0|3, [. 2,#] [3, 5,]|1 . [7, 1]|[2 1] [7, 1] [3, 5,]|7, [. 0] 0|4, [. 3,] [4, 5,]|7, . [6,# 7,]|[1 7,] [6,# 7,] [4, 7,]|3, [. 0] 0|3, [. 2,#] [3, 5,]|1 . [7, 1]|[2 1] [7, 1] [3, 5,]|6, [. 0] 0|6, [. 2] [4 6]|5 . [4 3]|[2 1] [7, 6,] [7, 2]|1 [. 0] 0",
     ch: "C|C|C|G7|Dm|G7|G7|C|C|C|C|F|Dm|C|G7|C|C|C|C|G7|G7|G7|G7|C|C|C|A7|Dm|Dm|C|G7|C|C|C|C|G7|Dm|G7|G7|C|C|C|C|F|Dm|C|G7|C" }),
   arrange({ name: "My Wild Irish Rose", by: "Chauncey Olcott, 1899", bpm: 144, beats: 3, to: 60, styles: ["oom", "hold"], vow: "aiaiaioaeooaioeaeaiaiaioaeeiaaiiaaoaeeoiaaioeeooaeeaeoaiaiioaeeiaaoeeaiaiioaeeiaaoeeaoe",
@@ -682,7 +701,7 @@ const POP = [
   arrange({ name: "Here We Come A-wassailing", by: "Lagu Natal Inggris", bpm: 100, to: 64, styles: ["oom", "hold"], vow: "eeieaaeiaieaeaoaaeiaoaoeaoaeoeaoaioooeeoaeaeooeeaiaoeooaaaooeaaeiaoeeooaoo",
     mel: "[1 . 2] [3 . 2] [1 . 2] [3 . 2]|[1 . 5] [5 . 5] 5 .|[6 . 6] [5 . 3] 5 [4 . 3]|2 1 2 3|4 . 3 4|5 . 1' 6|5 . 3 4|5 5 1' 6|5 . 3 4|5 . 6 3|4 2 1 7,|1 [. 2] 3 1|4 . 3 4|5 . 6 3|4 2 1 7,|1 . 0 0",
     ch: "C|C G7 C C|F C G7 G7|Dm|G7|C F|C G7|C F|C G7|C A7|Dm G7|C|Dm G7|C A7|Dm G7|C" }),
-  arrange({ name: "Tarantella napoletana", by: "Lagu rakyat Napoli", bpm: 132, beats: 2, to: 67, styles: ["oom", "kron"], vow: "aaeaaaeaeeaaaaeaeeaaaaeaeeaaaaeaeeaaaaeaeeaaaaeaeeaaaaeaeeaaaaeaeeaaaaeaeeaaaaeaeeaaaaeaeeaaaaeaeeaaaaeaeeaa",
+  arrange({ name: "Tarantella napoletana", by: "Lagu rakyat Napoli", bpm: 132, beats: 2, to: 67, styles: ["oom", "kron"], vow: "",
     mel: "0 [6 . 6]|[3 . 3] [6 . 6]|3 [. . 3]|4 [. 5 4]|[4 . 3] [3 4 3]|[3 . 2] [2 3 2]|[2 . 1] [1 2 1]|[7, . 7,] [1 . 7,]|[6, . 0] [6, . 7,]|[1 7, 1] [2 1 7,]|[1 7, 1] [2 1 7,]|[1 7, 6,] [5,# 6, 7,]|[6, . 0] [6, . 7,]|[1 7, 1] [2 1 2]|[3 2 3] [4 3 2]|[1 7, 6,] [5,# 6, 7,]|[6, . 0] [6 . 6]|[3 . 3] [6 . 6]|3 [. . 3]|4 [. 5 4]|[4 . 3] [3 4 3]|[3 . 2] [2 3 2]|[2 . 1] [1 2 1]|[7, . 7,] [1 . 7,]|[6, . 0] [5, 6, 7,]|[1 7, 1] [3 1 3]|5 [. 6 5]|[5 . 4] [4 5 4]|[4 . 3] [5, 6, 7,]|[1 7, 1] [3 1 3]|5 [. 4# 5]|[7 6 5] [4 3 2]|[1 . 0] [6 . 6]|[3 . 3] [6 . 6]|3 [. . 3]|4 [. 5 4]|[4 . 3] [3 4 3]|[3 . 2] [2 3 2]|[2 . 1] [1 2 1]|[7, . 7,] [1 . 7,]|[6, . 0] [3 . 4]|[5 . 5] [6 . 5]|[4 . 3] [2 . 3]|[4 . 4] [5 . 4]|[3 . 2] [1 . 3]|[5 . 5] [6 . 5]|[4 . 3] [2 . 3]|[4 . 4] [3 . 2]|[1 . 0] [6 . 6]|[3 . 3] [6 . 6]|3 [. . 3]|4 [. 5 4]|[4 . 3] [3 4 3]|[3 . 2] [2 3 2]|[2 . 1] [1 2 1]|[7, . 7,] [1 . 7,]|[6, . 0] 0",
     ch: "-|Am|Am|Dm|Am|E7|Am|E7|Am|Am Dm|Am Dm|Am E7|Am|Am Dm|Am Dm|Am E7|Am|Am|Am|Dm|Am|E7|Am|E7|Am G7|C|C|G7|C G7|C|C|G7|C|Am|Am|Dm|Am|E7|Am|E7|Am|C|G7|G7|C|A7|Dm|G7|C|Am|Am|Dm|Am|E7|Am|E7|Am" }),
   arrange({ name: "Singin' in the Rain", by: "Nacio Herb Brown, film 1929, bebas hak cipta di AS", bpm: 120, to: 69, styles: ["oom", "hold"], vow: "aioaaeaiaoaieaaeeiaieaoiaaieaieaeaoaaeiaieaeoioaaeiaeeieeaieaieaioeoaoaioaieaioaeiaeaaaioaioiaiea",
@@ -691,10 +710,10 @@ const POP = [
   arrange({ name: "Tiptoe Through the Tulips", by: "Joe Burke, film Gold Diggers of Broadway, 1929", bpm: 132, to: 65, styles: ["oom", "kron"], vow: "ioeoeiooeiaoiaeeieaeiaeioeoeeuieiieiioeoeiooeiaoieiooeiaeieiaeiaeoeoeaoeeieiieeeaoeiaeiaeioeoeeuieiiei",
     mel: "3 3 0 [6 . . 5]|4 4 0 [7 . . 6]|5 5 0 [1' . . 7]|6 1' 1 4|3 3 0 [6 . . 5]|4 2 . 3|1 . . .|. 0 0 0|3 3 0 [6 . . 5]|4 4 0 [7 . . 6]|5 5 0 [1' . . 7]|6 1' 1 4|3 3 0 [6 . . 5]|4 2 . 3|1 . . .|0 0 1' .|2 . . .|. . 1' .|7 6 7 6|. . 7 .|7, . . .|. . 7 .|6 5 6 5|. 6 3 2|3 3 0 [6 . . 5]|4 4 0 [7 . . 6]|5 5 0 [1' . . 7]|6 1' 1 4|3 3 0 [6 . . 5]|4 2 0 3|1 . . .|. . 0 0",
     ch: "C A7|F G7|C E7|F Fm|C A7|F G7|C A7|Dm G7|C A7|F G7|C E7|F Fm|C A7|F G7|C|C|Dm7|Dm7|Em|A7|D7|D7|G7|G7|C A7|F G7|C E7|F Fm|C A7|F G7|C|C" }),
-  arrange({ name: "The Entertainer", by: "Scott Joplin, 1902, film The Sting", bpm: 92, beats: 2, to: 70, styles: ["oom", "oom"], vow: "aiaiaiaaeaiaeaiaaeaiaiaiaaeaiaeaiaaeaiaiaiaaeaiaeaiaaeaiaiaiaaeaiaeaiaaeaiaiaiaaeaiaeaiaaeaiaiaiaaeaiaeaiaaeaiaiaiaaeaiaeaiaaeaiaiaiaaeaiaeaiaaeaiaiaiaaeaiaeaiaae",
+  arrange({ name: "The Entertainer", by: "Scott Joplin, 1902, film The Sting", bpm: 92, beats: 2, to: 70, styles: ["oom", "oom"], vow: "",
     mel: "0 [0 0 2, 2,#]|[3, 1 . 3,] [1 . 3, 1]|. [. 1 2 2#]|[3 1 2 3] [. 7, 2 .]|1 [. . 2, 2,#]|[3, 1 . 3,] [1 . 3, 1]|. [. . 6, 5,]|[4,# 6, 1 3] [. 2 1 6,]|2 [. . 2, 2,#]|[3, 1 . 3,] [1 . 3, 1]|. [. 1 2 2#]|[3 1 2 3] [. 7, 2 .]|1 [. . 1 2]|[3 1 2 3] [. 1 2 1]|[3 1 2 3] [. 1 2 1]|[3 1 2 3] [. 7, 2 .]|1 [. 3 4 4#]|[5 . 6 5] [. 3 4 4#]|[5 . 6 5] [. 3 1 5,]|[6, 7, 1 2] [3 2 1 2]|[5, 3 4 5] [6 5 3 4]|[5 . 6 5] [. 3 4 4#]|[5 . 6 5] [. 5 6 6#]|[7 7 . 7] [. 6 4# 2]|5 [. 3 4 4#]|[5 . 6 5] [. 3 4 4#]|[5 . 6 5] [. 3 1 5,]|[6, 7, 1 2] [3 2 1 2]|1 [. 5, 4,# 5,]|[1 . 6, 1] [. 6, 1 6,]|[5, 1 3 5] [. 3 1 5,]|[6, 1] [3 2 . 1]|. [. . 2, 2,#]|[3, 1 . 3,] [1 . 3, 1]|. [. 1 2 2#]|[3 1 2 3] [. 7, 2 .]|1 [. . 2, 2,#]|[3, 1 . 3,] [1 . 3, 1]|. [. . 6, 5,]|[4,# 6, 1 3] [. 2 1 6,]|2 [. . 2, 2,#]|[3, 1 . 3,] [1 . 3, 1]|. [. 1 2 2#]|[3 1 2 3] [. 7, 2 .]|1 [. . 1 2]|[3 1 2 3] [. 1 2 1]|[3 1 2 3] [. 1 2 1]|[3 1 2 3] [. 7, 2 .]|1 .",
     ch: "-|C|C|C G7|C|C|C|D7|G7|C|C|C G7|C C7|F|D7|C G7|C|C|C|F G7|C|C|C|D7|G7|C|C|F G7|C A7|F|C|F G7|C|C|C|C G7|C|C|C|D7|G7|C|C|C G7|C C7|F|D7|C G7|C" }),
-  arrange({ name: "Gymnopédie No. 1", by: "Erik Satie, 1888", bpm: 72, beats: 3, to: 60, styles: ["hold", "hold"], vow: "aaoaeaoaoaaaaeaoaeaoaaoaeaaoaeaoaeoaaoeaoeaoaaeoaoaaeaoeaooa",
+  arrange({ name: "Gymnopédie No. 1", by: "Erik Satie, 1888", bpm: 72, beats: 3, to: 60, styles: ["hold", "hold"], vow: "",
     mel: "0 3' 5'|4' 3' 7|6 7 1'|5 . .|3 . .|. . .|. . .|. . .|0 3' 5'|4' 3' 7|6 7 1'|5 . .|7 . .|3' . .|2 . .|. . .|. . .|5 6 6#|2' 1' 6|1' 6# 6|1' . .|. . 1'|2' 2'# 4'|5' 6# 1'|2' 1' 6|1' . .|. . 1'|4' . .|3' . .|6 5 6|7 1' 2'|7 1' 2'|3 . 4|6# . .|1' . .|. . .",
     ch: "F|C|F|C|F|C|F|C|F|C|F|C|Em|Am|Dm|Dm7|Cm|Gm|Dm|Dm|Gm7|C7|Cm7|Gm7|Dm|Gm7|C7|Dm|Em|Am|G|Em|Dm7|Gm7|C|C" }),
   arrange({ name: "Aloha ʻOe", by: "Liliʻuokalani, 1878", bpm: 84, to: 70, styles: ["hold", "arp"], vow: "aoaeaoaeaoeaoeaeaaaeaoaeaaoaeaoeaoeaaoaeaoaoaeaoeaeaoeaoeaaoaeaoeaoaeaoaoa",
@@ -706,7 +725,7 @@ const POP = [
   arrange({ name: "Pōkarekare Ana", by: "Lagu rakyat Māori, Selandia Baru", bpm: 84, to: 70, styles: ["hold", "arp"], vow: "oaeaeaaeaeaoeaeaaaaioaeoaeoeaeaaeaoiaaeaeaeoaiaoeaoeoaeaoaaa",
     mel: "0 5, [3 3] [2 2]|1 . 3 .|. 5, [1 1] [7, 7,]|6, . 2 .|. [6, 6,] [2 2] [1 1]|7, . 2 .|. [5, 5,] [6, 6,] [7, 7,]|1 . . .|. 1 2 3|4 . . .|4 6, 1 4|3 . . .|. 1 [1 . 2] [. 3 .]|2 . . .|[. 7,] [7, 7,] 6, 5,|1 . . .|. 0 0 0",
     ch: "-|C|C|F|Dm|G|G7|C F|C G7|F|F|C|C|Dm|G7|C F|C" }),
-  arrange({ name: "Pomp and Circumstance", by: "Edward Elgar, 1901", bpm: 108, beats: 2, to: 61, styles: ["hold", "oom"], vow: "aoooaoiaoaeoaeieoaeaoooaoiaoaeoaeieoaeaoooaoiaoaeoaeieoaeaooo",
+  arrange({ name: "Pomp and Circumstance", by: "Edward Elgar, 1901", bpm: 108, beats: 2, to: 61, styles: ["hold", "oom"], vow: "",
     mel: "1' .|[7 1'] 2'|6 .|5 .|4 .|[3 4] 5|2 .|. .|3 .|[4# 5] [. 6]|2' .|5 .|1' .|[1' 7] [. 6]|5 .|. .|1' .|[7 1'] 2'|6 .|5 .|4 .|[3 4] 5|2 .|. .|3 .|[4# 5] [. 6]|2' .|5 .|4' .|[4' 3'] [. 2']|3' .|. .|6 .|[7 1'] [. 2']|5 .|1' .|1' .|. .|4' 3'|. 2'|1' .|. .",
     ch: "C|G7|C|C|F|C|Dm|G|C|D7|G|Em|Am7|D|G|G7|C|G7|C|C|F|C|Dm|G|C|D7|G|Em|F|G7|C|Em|F|G7|C|Am|Dm|Dm|G7|G7|C|C" }),
   arrange({ name: "Simple Gifts", by: "Joseph Brackett, 1848", bpm: 104, to: 69, styles: ["hold", "oom"], vow: "iaieieeaeiaeaioeaeaaeaeioaiaaeaieeieieaeeieiaeeaeiaiaeaeaoaieoeaiaeiieaeieaeiaiaaieaiaea",
@@ -744,22 +763,43 @@ const POP = [
 for (const [n, m] of Object.entries({ "Rasa Sayange": [4, 1], "Lir-Ilir": [4, 1], "Stille Nacht": [3, 0], "Amazing Grace": [3, 1], "Auld Lang Syne": [4, 1], "Row, Row, Row Your Boat": [3, 0] })) [...INDONESIA, ...DUNIA].find(s => s.name === n).meter = m;
 for (const l of [INDONESIA, DUNIA, POP]) l.sort((a, b) => a.name.localeCompare(b.name, "id"));
 const SETS = [["Indonesia", INDONESIA], ["Dunia", DUNIA], ["Lainnya", POP]], SONGS = [...INDONESIA, ...DUNIA, ...POP];
+
+/* ---------- Vowels ----------
+   Dragging a singer sideways changes its vowel, so the vowels of a song are what move the singers left and right.
+   A line written with the vowels of its words keeps them. Every other line gets vowels here: each voice walks
+   across the vowels on its own path, one step every two or three seconds, and turns brighter as its line climbs. */
+const WALK = [2, 3, 4, 3, 2, 1, 0, 1]; // a e i e a o u o
+const REACH = [[0, 3], [0, 4], [1, 4], [0, 4]]; // vowels each voice may use: the bass never reaches "i", the alto never "u"
+const PHASE = [0, 2, 6, 4]; // the tenor and the alto lean opposite ways
+function colour(s, i, ev) {
+  const [per, shift] = s.meter || [4, 0], bars = Math.max(1, Math.round(2.4 / (per * 60 / s.bpm))), step = per * bars;
+  const seed = [...s.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 0), [lo, hi] = REACH[i];
+  const mid = (ev.lo + ev.hi) / 2, span = Math.max(5, ev.hi - ev.lo);
+  ev.forEach((e, k) => {
+    const p = Math.floor((e.at - shift) / step + 1), path = WALK[(p + seed + PHASE[i]) % WALK.length];
+    const v = Math.round(lo + path / 4 * (hi - lo) + (e.midi - mid) / span * 2.4);
+    e.vowel = k === ev.length - 1 ? 2 : Math.max(lo, Math.min(hi, v)); // every line ends on an open "a"
+  });
+}
+
 // Turns written parts, or the raw lines of a MIDI file, into the timed notes that the player reads
 function prepare(s) {
   s.tracks = (s.parts || s.lines).map((p, i) => {
-    let at = 0, n = 0; const ev = [];
-    if (s.lines) for (const e of p) { ev.push({ ...e, vowel: VOWELS.indexOf(s.vow[i][n++ % s.vow[i].length]) }); at = e.at + e.dur; } else
+    const own = s.vow && s.vow[i], ev = []; let at = 0, n = 0;
+    const said = () => own ? VOWELS.indexOf(own[n++ % own.length]) : 2;
+    if (s.lines) for (const e of p) { ev.push({ ...e, vowel: said() }); at = e.at + e.dur; } else
     for (const tok of p.trim().split(/\s+/)) {
       const [note, len] = tok.split("*"), dur = len ? +len : 1;
       if (note !== "r") {
         const m = /^([A-G])([#b]?)(\d)$/.exec(note);
-        ev.push({ at, dur, midi: 12 * (+m[3] + 1) + ROOT[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0), vowel: VOWELS.indexOf(s.vow[i][n++ % s.vow[i].length]) });
+        ev.push({ at, dur, midi: 12 * (+m[3] + 1) + ROOT[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0), vowel: said() });
       }
       at += dur;
     }
     ev.forEach((e, k) => { e.tied = !!ev[k + 1] && Math.abs(ev[k + 1].at - e.at - e.dur) < 1e-6; });
     s.len = Math.max(s.len || 0, at);
     const ms = ev.length ? ev.map(e => e.midi) : [60, 72]; ev.lo = Math.min(...ms) - 1; ev.hi = Math.max(...ms) + 1;
+    if (!own && ev.length) colour(s, i, ev);
     return ev;
   });
   return s;

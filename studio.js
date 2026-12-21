@@ -277,7 +277,7 @@ function toQuartet({ notes, bpm, metre }, name) {
   // Move each line by octaves into its singer's range, then fold the strays
   lines.forEach((l, i) => { if (!l.length) return; const v = VOICES[i], shift = Math.round((v.mid - l.map(n => n.midi).sort((a, b) => a - b)[l.length >> 1]) / 12) * 12; l.forEach(n => { n.midi += shift; while (n.midi > v.hi) n.midi -= 12; while (n.midi < v.lo) n.midi += 12; }); });
   const hist = Array(12).fill(0); notes.forEach(n => hist[n.midi % 12] += n.dur); const W = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]; let key = 0, top = -1; for (let t = 0; t < 12; t++) { const s = W.reduce((a, w, j) => a + w * hist[(t + j) % 12], 0); if (s > top) { top = s; key = t; } }
-  const s = prepare({ name, by: "Berkas MIDI", bpm: Math.max(40, Math.min(240, Math.round(bpm))), meter: [Math.max(1, Math.round(metre)), 0], home: 60 + key - (key > 7 ? 12 : 0), key, vow: ["u", "o", "a", "aoeai"], lines }); return s;
+  const s = prepare({ name, by: "Berkas MIDI", bpm: Math.max(40, Math.min(240, Math.round(bpm))), meter: [Math.max(1, Math.round(metre)), 0], home: 60 + key - (key > 7 ? 12 : 0), key, lines }); return s;
 }
 function writeMidi(s, tempo) {
   const DIV = 480, vlq = n => { const o = [n & 127]; while (n >>= 7) o.unshift(n & 127 | 128); return o; }, u32 = n => [n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255], txt = t => [...new TextEncoder().encode(t)];

@@ -8,7 +8,7 @@ Open `index.html` in a browser. There is nothing to install or build, so any sta
 
 ## What it does
 
-- Drag the singers to make them sing, or pick a song and watch all four follow the score.
+- Drag a singer up and down to change the note and sideways to change the vowel, or pick a song and watch all four follow the score, rising and falling with the notes and leaning left and right with the vowels.
 - Choose from 71 animals, each with its scientific name.
 - Choose from 66 stages: 27 concert halls around the world, 38 landmarks (one for every Indonesian province) and the original forest.
 - Pick from 206 songs: 62 Indonesian, with at least one for every province, 74 from elsewhere, and 70 in a Lainnya category of old popular songs, film songs and other genres, all in the public domain (a few, such as Singin' in the Rain, only in the United States). World songs carry their original titles. The song list shows everything at once or one category, ordered by category, A to Z or length.
@@ -34,4 +34,4 @@ Open `index.html` in a browser. There is nothing to install or build, so any sta
 
 ## Songs
 
-Only traditional songs, melodies first published before 1929, and new pieces written for this project are included. Seven provinces with no traditional tune that could be checked (Banten, Kalimantan Timur, Gorontalo and the four newest Papuan provinces) have a new piece, credited as "Gubahan baru". The singers use vowels only, so no lyrics are stored.
+Only traditional songs, melodies first published before 1929, and new pieces written for this project are included. Seven provinces with no traditional tune that could be checked (Banten, Kalimantan Timur, Gorontalo and the four newest Papuan provinces) have a new piece, credited as "Gubahan baru". The singers use vowels only, so no lyrics are stored. A tune with words keeps the vowels of its words; every other line, and every tune without words, is given vowels by the arranger in `lagu.js`, which walks each voice across the vowels phrase by phrase. The arranger also lets the tenor and alto move between two shapes of each chord, so they step up and down instead of holding one note.
