@@ -1,9 +1,9 @@
 // Checks every song: complete bars, voices that stay in time, notes inside the singers' reach,
-// and at least one song for each of Indonesia's 38 provinces.
+// at least one song for each of Indonesia's 38 provinces, and every other song in exactly one category.
 // Run with: node tests/check-songs.js
 const fs = require("fs"), path = require("path");
 const source = fs.readFileSync(path.join(__dirname, "..", "lagu.js"), "utf8");
-const { INDONESIA, DUNIA, POP, SONGS } = new Function(source + "; return { INDONESIA, DUNIA, POP, SONGS };")();
+const { INDONESIA, SONGS, SETS } = new Function(source + "; return { INDONESIA, SONGS, SETS };")();
 const LOW = [40, 45, 53, 57], HIGH = [62, 69, 79, 81]; // bass, tenor, alto, soprano
 let faults = 0;
 const report = text => { faults++; console.log(text); };
@@ -25,5 +25,9 @@ for (const p of PROVINCES) {
   const own = by => by.includes(p) && !longer.some(q => by.includes(q)) && !(p === "Riau" && by.replace("Kepulauan Riau", "").indexOf("Riau") < 0);
   if (!INDONESIA.some(s => own(s.by))) report(`no song for ${p}`);
 }
-console.log(`${INDONESIA.length} Indonesian songs, ${DUNIA.length} world songs, ${POP.length} Lainnya songs, ${faults} faults`);
+// Each song outside Indonesia sits in exactly one category of the list
+const listed = SETS.flatMap(([, list]) => list);
+for (const s of SONGS) { const n = listed.filter(x => x === s).length; if (n !== 1) report(`${s.name}: listed ${n} times`); }
+if (listed.some(s => !s)) report("a category names a song that does not exist");
+console.log(SETS.map(([kind, list]) => `${kind} ${list.length}`).join(", ") + `; ${SONGS.length} songs, ${faults} faults`);
 process.exit(faults ? 1 : 0);

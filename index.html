@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nusantara Opera</title>
-<meta name="claude:search" content="Mainan musik interaktif: empat satwa Indonesia bergaya chibi membentuk kuartet a cappella bas, tenor, alto, sopran. Tarik satwa untuk bernyanyi, atau putar 206 lagu Indonesia, dunia, pop lama, dan genre lain dengan not angka empat suara yang berjalan. Ada katalog 71 satwa dan 66 venue, perekam audio dan video, buka dan simpan MIDI, serta layar penuh. Singing animals, choir toy, voice synthesizer, numbered notation, MIDI.">
+<meta name="claude:search" content="Mainan musik interaktif: empat satwa Indonesia bergaya chibi membentuk kuartet a cappella bas, tenor, alto, sopran. Tarik satwa untuk bernyanyi, atau putar 223 lagu dalam tujuh kategori (Indonesia, anak-anak, rakyat dunia, Natal dan rohani, klasik, pop lama dan film, perang dan mars) dengan not angka empat suara yang berjalan. Ada katalog 71 satwa dan 66 venue, perekam audio dan video, buka dan simpan MIDI, serta layar penuh. Singing animals, choir toy, voice synthesizer, numbered notation, MIDI.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -154,7 +154,7 @@ dialog :focus-visible{outline-color:#b93a22}
 .shut{width:44px;height:44px;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}.shut svg{width:22px;height:22px}
 .find{display:block;flex:0 1 400px;min-width:0;width:auto;margin:0;height:44px;padding:0 14px;border:2px solid var(--rim);border-radius:14px;background:var(--card);font-size:calc(16px*var(--t));-webkit-user-select:text;user-select:text}
 .krow{display:flex;align-items:center;gap:10px;padding:0 18px 10px;flex:none}
-.kinds{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.kinds{flex:1;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
 .fbtn{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 15px 0 12px;border:0;border-radius:22px;background:var(--card);cursor:pointer;font-weight:600;font-size:calc(15px*var(--t));flex:none}.fbtn svg{width:19px;height:19px}
 .fbtn[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--rim)}.fbtn.on::after{content:"";position:absolute;top:4px;right:6px;width:9px;height:9px;border-radius:50%;background:#b93a22}
 .fpanel{display:flex;align-items:center;gap:8px;padding:0 18px 10px;flex:none;font-size:calc(14px*var(--t));font-weight:600}.fpanel[hidden]{display:none}
@@ -162,7 +162,7 @@ dialog :focus-visible{outline-color:#b93a22}
 .fpanel .seg{gap:4px}.fpanel .seg button{min-height:36px;padding:0 13px;font-size:calc(14px*var(--t))}
 .mx{display:grid;grid-template-columns:7.2em minmax(0,1fr) 2.4em;align-items:center;gap:10px;min-height:42px;font-size:calc(15px*var(--t));font-weight:600}.mx input{width:100%;height:36px;margin:0;accent-color:var(--hot);cursor:pointer}.mx output{font-size:calc(14px*var(--t));text-align:right;font-variant-numeric:tabular-nums}
 .pane .note{margin:4px 0 0;font-size:calc(14px*var(--t));opacity:.75}.pane h3:first-child{margin-top:4px}
-.kinds button{flex:none;min-height:44px;padding:0 13px;border:0;border-radius:22px;background:var(--card);cursor:pointer;font-weight:600;font-size:calc(15px*var(--t))}
+.kinds button{flex:none;min-height:44px;padding:0 11px;border:0;border-radius:22px;background:var(--card);cursor:pointer;font-weight:600;font-size:calc(15px*var(--t))}
 .kinds [aria-pressed=true]{background:#b93a22;color:#fff}
 .list{flex:1;overflow-y:auto;padding:0 18px 20px;overscroll-behavior:contain}
 .list h3{margin:10px 0 8px;font-weight:800;font-size:calc(19px*var(--t));line-height:1.2}.list h3 i{font-weight:500;font-size:calc(15px*var(--t))}
@@ -767,8 +767,8 @@ const singers = catalogue("cat", { title: "Pilih satwa", ask: "Cari nama satwa",
   card: a => `<svg viewBox="-75 -150 150 160" aria-hidden="true">${a.draw()}</svg>${a.name}<i>${latin(a).replace(/[A-Za-z]{13,}/g, w => SPLIT[w] || w)}</i>` });
 const places = catalogue("vcat", { title: "Pilih venue", ask: "Cari venue, kota, atau negara", about: "Wilayah", groups: VENUES, grid: "wide", heading: g => g.kind, text: v => [v.name, v.place, v.type, v.kind].join(" "), pick: move,
   card: (v, id) => `<svg viewBox="0 0 400 225" aria-hidden="true">${photo(v, "v" + id)}</svg>${v.name}<i>${v.place}<br>${v.type}</i>` });
-const songs = catalogue("scat", { title: "Pilih lagu", ask: "Cari judul atau asal lagu", about: "Kategori", groups: SETS.map(([kind, list]) => ({ kind, list: list.map(s => Object.assign(s, { kind })) })), grid: "lines",
-  orders: [["", "Kategori"], ["az", "Abjad A–Z", (a, b) => a.name.localeCompare(b.name, "id", { sensitivity: "base", numeric: true })], ["len", "Durasi", (a, b) => a.len / a.bpm - b.len / b.bpm]], heading: g => g.kind === "Lainnya" ? "Lainnya: pop lama dan genre lain" : "Lagu " + g.kind, text: s => s.name + " " + s.by, pick: load,
+const songs = catalogue("scat", { title: "Pilih lagu", ask: "Cari judul atau asal lagu", about: "Kategori", groups: SETS.map(([kind, list, title]) => ({ kind, title, list: list.map(s => Object.assign(s, { kind })) })), grid: "lines",
+  orders: [["", "Kategori"], ["az", "Abjad A–Z", (a, b) => a.name.localeCompare(b.name, "id", { sensitivity: "base", numeric: true })], ["len", "Durasi", (a, b) => a.len / a.bpm - b.len / b.bpm]], heading: g => g.title, text: s => s.name + " " + s.by, pick: load,
   card: s => `${s.name}<i>${s.by}</i><u>${clockOf(s.len * 60 / s.bpm)}</u>` });
 
 // Picking an animal asks which voice it should sing; the voices themselves never change

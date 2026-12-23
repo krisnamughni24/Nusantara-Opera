@@ -759,10 +759,75 @@ const POP = [
     mel: "0 0 [3 . . 6]|6 5 6|4 [3 2] [1 6,]|5 6 3|4 3 2|1 2 3|4 3 2|3 1 6,|6 . [3 . . 6]|6 5 6|4 [3 2] [1 6,]|5 6 3|4 3 2|1 2 3|4 3 2|3 1 6,|6 . [6 . . 7]|1' 7 1'|2' . [1' . . 2']|3' 1' 6|[6 5] 3 [. 3]|1' 7 1'|2' 1' 2'|3' 1' 6|6 . [1' 2']|3' 1' 3'|2' . [1' 7]|6 5 6|[6 7] 1' [3 2]|1 2 3|6 [. 5] 3|[2 1] 6, 6,|6, . 0",
     ch: "-|Am|F|Am|Dm|C|Dm|Am|Am|Am|F|Am|Dm|C|Dm|Am|Am|C|G|Am|Am|C|G|Am|Am|C|G|Am|Am|C|Am|Dm|Am" })
 ];
+const PERANG = [
+  arrange({ name: "It's a Long Way to Tipperary", by: "Jack Judge dan Harry Williams, 1912", bpm: 112, to: 72, styles: ["oom", "kron"], vow: "iaoaoieaiiaoaooiaoaoieaioeeeiiooeiaiiaeeeeuiaooaoieaiuieie",
+    mel: "0 0 0 [3, 4,]|5, 5, [. 5,] [6, 7,]|1 3 . [3 2]|1 6, . 1|5, . [. 0] [1 3,]|5, 5, [. 5,] [6, 7,]|1 3 . [1 1#]|2 6, 7, 1|2 . . 0|5, 5, . [6, 7,]|1 3 . 0|4 6, 1 2|3 . [. 0] [1 2]|3 3 [3 1] [2 1]|6, . 5, 1|3 1 . 2|1 . . 0",
+    ch: "-|C|C|F|C|C|C A7|D7|G7|C|C|F|E7|C|D7|G7|C" }),
+  arrange({ name: "Over There", by: "George M. Cohan, 1917", bpm: 116, to: 69, styles: ["oom", "kron"], vow: "oieoueoueouaioeuoeuoeueeaioaeeiooieiuiiaaoeaooaaoaiaoaauaaeoeeooioeoeoiioeeoeeeeoeeooeeaeaaoieaaoieuuuieieoeaaaaeeoeeooeaeeoeeoioeaeooaiioeoee",
+    mel: "[1 2] [3 1] 6, [6, 5,]|6, [6, 5,] 6, .|[2 3] [4 2] 6, [6, 5,#]|6, [6, 5,#] 6, .|6,# 7, 3 2|7, 1 3 .|2 7, 2 3|7, 6, 2 .|[1 2] [3 1] 6, [6, 5,]|6, [6, 5,] 6, .|[2 3] [4 2] 6, [6, 5,#]|6, [6, 5,#] 6, .|6,# 7, 3 2|7, 1 3 [7, 1]|2 2 2 2|2 . [. 0] [3 5,]|1 . [. 0] [3 5,]|1 . [. 0] [3 5,]|1 [3 5,] 1 [3 5,]|1 . [. 0] [2 3]|4 3 [2 5] [. 4]|3 2 [1 3] [. 1]|7, 2 [1 7,] [1 6,]|2 . [. 0] [3 5,]|1 . [. 0] [3 5,]|1 . [. 0] [3 5,]|1 [3 5,] 1 [3 5,]|1 . [. 0] [3 2]|1 . [5, 3] [2 1]|2 . 5, [6, 7,]|1 1 1 [1 1]|[1 7,] [6, 7,] 1 [3 5,]|1 . . 0",
+    ch: "C|C Am|Dm|Dm|G7|C|G E7|A7 G7|C|C Am|Dm|Dm|G7|C|D7|G7|C|C|C|C C7|F|C|D7|G7|C|C|C|C|C|G7|C F|G7 C|C" }),
+  arrange({ name: "Battle Hymn of the Republic", by: "Melodi William Steffe, sekitar 1856", bpm: 100, to: 60, styles: ["hold", "oom"], vow: "ieaeeoioeoioeoeiaioeiaeeaoaaoeaoeauiioieieioiuiaiooioiaeuaoioiaeuaoioiaeuaiuiaio",
+    mel: "0 0 0 [0 5]|[5 5] [5 . . 4] [3 . . 5] [1' . . 2']|[3' . . 3'] [3' . . 2'] 1' [0 0 1' 1']|[6 . . 6] [6 . . 7] [1' . . 1'] [7 . . 6]|[5 . . 6] [5 . . 3] 5 [0 0 5 5]|[5 . . 5] [5 . . 4] [3 . . 5] [1' . . 2']|[3' . . 3'] [3' . . 2'] 1' [0 1']|2' [. . . 2'] 1' 7|1' . 0 0|5 [. 4] [3 . . 5] [1' . . 2']|3' . 1' 0|[6 . . 6] [6 . . 7] [1' . . 1'] [7 . . 6]|5 3 5 .|5 [. 4] [3 . . 5] [1' . . 2']|3' . 1' [0 1']|2' 2' 1' 7|1' . 0 0",
+    ch: "-|C|C|F|C|C|C|Dm G7|C|C|C|F|C|C|C|Dm G7|C" }),
+  arrange({ name: "The Marines' Hymn", by: "Melodi Jacques Offenbach, 1867", bpm: 116, to: 64, styles: ["oom", "kron"], vow: "oeaooeuaoeooioieiooiaeieaoaaeioioiaeoaoeoooeeaooaeieouieaai",
+    mel: "0 0 0 [1 3]|5 5 5 5|5 [. 1'] 5 [3 4]|5 5 [4 2] .|1 . . [1 3]|5 5 5 5|5 [. 1'] 5 [3 4]|5 5 4 2|1 . . [1' 7]|6 4 6 4|5 [. 6] 5 [1' 7]|6 4 [6 1'] .|5 . . [1 3]|5 5 5 5|5 [. 1'] 5 [3 4]|5 5 4 2|1 . . 0",
+    ch: "-|C|C|G7|C|C|C|G7|C|F|C|F|C|C|C|G7|C" }),
+  arrange({ name: "The Battle Cry of Freedom", by: "George F. Root, 1862", bpm: 108, to: 70, styles: ["oom", "kron"], vow: "eeaioeaoeaioaaoieaeioeoeiaioeiieaeoeaoieaeioeoeuioeeuaouaoieaouieaieaioeaoaioaaoieaeioeo",
+    mel: "0 0 0 [1 2]|[3 3] [3 . . 2] 1 [6, . . 7,]|[1 1] [1 . . 7,] 6, .|5, [5, . . 4,] [3, 5,] [1 . . 2]|3 . 2 [1 2]|[3 3] [3 . . 2] 1 [6, . . 7,]|[1 1] [1 . . 7,] 6, .|5, [5, . . 4,] [3, 5,] [1 . . 3]|2 . 1 [0 5]|5 [3 . . 4] [5 6] [. 5]|5 [3 . . 4] 5 .|5 [3 . . 4] [5 6] .|5 [3 . . 1] 2 [1 2]|[3 3] [3 . . 2] 1 6,|[1 1] [1 . . 7,] 6, .|5, [5, . . 4,] [3, 5,] [1 . . 3]|2 . 1 0",
+    ch: "-|C Am|Am F|C|C G|C Am|Am F|C|G7 C|C|C|C|Am G7|C Am|Am F|C|G7 C" }),
+  arrange({ name: "Colonel Bogey March", by: "Kenneth J. Alford, 1914", bpm: 112, to: 63, styles: ["oom", "drum"], vow: "",
+    mel: "[5 . 3 0] 0 [0 3] [4 5]|[3' 0 0 0] [3' 0 0 0] 1' .|[5 . 3 0] 0 [0 3] [4 3]|[5 0 0 0] [5 0 0 0] 4 .|[4 . 2 0] 0 [0 2] [3 4]|[5 . 3 0] 0 [0 3] [4# . . 3]|[2 . 5 0] [0 3] [4# . 2 0] [0 6]|5 . . .|[5 . 3 0] 0 [0 3] [4 5]|[3' 0 0 0] [3' 0 0 0] 1' .|[5 . 3 0] 0 [0 3] [4 3]|[5 0 0 0] [5 0 0 0] 4 .|[4 . 2 0] 0 [0 6] [7 6]|[1' . 5 0] 0 [0 5] [4 3]|[2 6] [. 1] [7, 5] [. 7]|1' . . 0",
+    ch: "C|C|C|G7|G7|C D7|D7 G7|G|C|C|C|G7|Dm G7|C|G7|C" }),
+  arrange({ name: "Anchors Aweigh", by: "Charles A. Zimmermann, 1906", bpm: 108, to: 62, styles: ["oom", "kron"], vow: "",
+    mel: "1 . 3 5|6 [. 3] 6 .|1' . 2' 5|1' . . .|6 . 1' 6|5 6 7 1'|4# 6 2' 1'|7 5 4 2|1 . 3 5|6 [. 3] 6 .|1' . 2' 5|1' . . .|6 . 1' 6|5 6 7 1'|[3' . . 5] [4# 5] [2' . . 5] [4# 5]|1' . 0 0",
+    ch: "C|Am|C G|C|F|C|D7|G7|C|Am|C G|C|F|C|C G7|C" }),
+  arrange({ name: "The Caissons Go Rolling Along", by: "Edmund L. Gruber, 1908", bpm: 116, to: 63, styles: ["oom", "kron"], vow: "oeioeaaeieuiaaoaoooiaoiaoeeooeaaiaoaoaoooiaoeiiieieiaieioooueoaooeeoooiaaoaoaoooiao",
+    mel: "0 0 0 [5 3]|5 [5 3] 5 [5 3]|[5 . . 6] [5 3] 5 [3 4]|[5 4] [. 2] [5 4] [. 2]|1 . . [5 3]|5 [5 3] 5 [5 3]|[5 . . 6] [5 3] 5 [3 4]|[5 4] [. 2] [5 4] [. 2]|1 . . [5 5]|1' 1' 5 [. 5]|[6 . . 7] [1' 6] 5 .|[1' 1'] [. 7] [6 . . 7] [1' 6]|2' . . [5 5]|1' 1' 7 .|[6 . . 7] [1' 6] 5 [3 4]|[5 4] [. 2] [5 4] [. 2]|1 . . 0",
+    ch: "-|C|C G7|G7|C|C|C G7|G7|C|C|F C|C D7|G|C G|F G7|G7|C" }),
+  arrange({ name: "The British Grenadiers", by: "Lagu mars Inggris, abad ke-18", bpm: 112, to: 68, styles: ["oom", "kron"], vow: "oaoaeaeaooeueoeoaiaeaueaaeuoaeoeeoeoaaoaiaoooooooeiieai",
+    mel: "[5, 1] [5, 1] [2 3] [. 2]|[3 4 5 .] [1 . 3 2] [1 7, 1 .] .|[5, 1] [5, 1] [2 3] [. 2]|[3 4 5 .] [1 . 3 2] [1 7, 1 .] .|[3 4 5 .] [. 6 5 .] [4 3] [. 4 5 .]|[1 1] [2 3 4 .] [3 2] .|[5, 1] [5, 1] [2 3] [. 2]|[3 4 5 .] [1 . 3 2] [1 7, 1 .] [. 0]",
+    ch: "C G7|C|C G7|C|F C|C G|C G7|C" }),
+  arrange({ name: "When Johnny Comes Marching Home", by: "Patrick Gilmore, 1863", bpm: 104, beats: 2, to: 72, styles: ["oom", "kron"], vow: "eoioaioaauauaeiiaeieoeuauaeeieaeoioeaieiauoaeaeaeoioaio",
+    mel: "0 [0 0 6,]|[3, 6, 6,] [6, . 7,]|[1 . 7,] [1 . 6,]|5, [. . 3,]|5, [. . 3,]|[3, 6, 6,] [6, . 7,]|[1 . 7,] [1 . 2]|3 [. . 1]|3 [. 7, 2]|[3 . 3] [3 2 1]|[2 . 2] [2 . 7,]|[1 . 1] [1 7, 6,]|[7, . 7,] [7, 1 2]|3 2|1 7,|[3, 6, 6,] [6, . 5,#]|6, .",
+    ch: "-|Am|Am|C|G|Am|Am|C|E7|Am|G|Am|E7|Am G|Am E7|Am E7|Am" }),
+  arrange({ name: "Marching Through Georgia", by: "Henry Clay Work, 1865", bpm: 120, to: 70, styles: ["oom", "kron"], vow: "ieooueoeiaoeoiiiaiiaiaeoaoiiaeuoiiiioaoieeaioeiuauaeieuieuauaeaaaoeoeaeouoaaaoeeieeaioei",
+    mel: "[3 . . 2] [1 2] [3 5,] [5, 5,]|[6, . . 7,] [1 2] 1 .|[3, . . 4,] [5, 5,] [6, 5,] [6, 1]|[2 . . 1] [2 3] 2 .|[1 . . 1] [2 3] [4 6,] [6, 6,]|[5, 1 . .] [1 . . 2] 3 .|2 [2 . . 2] [2 2] 2|1 . 1 [0 3]|5 [. 3] 5 [. 3]|[1 . . 1] [1 6,] 1 [. 3]|5 [. 3] 5 [. 3]|[2 . . 2] [2 7,] 2 .|[1 1] [2 3] [4 6,] [6, 6,]|[5, 1 . .] [1 . . 2] 3 .|2 [2 . . 2] [2 2] 2|1 . 1 0",
+    ch: "C|F C|C G7|G7|C F|C|G7|C|C|F C|C|G7|C F|C|G7|C" }),
+  arrange({ name: "Ich hatt' einen Kameraden", by: "Friedrich Silcher, 1825", bpm: 80, to: 69, styles: ["hold", "oom"], vow: "iaeeaeaeeeeeiuiioeuueeeiaeeeeieeiuiieeiui",
+    mel: "0 0 0 5,|1 3 3 2|1 . 5, [1 2]|3 5 5 4|3 . 0 [1 2]|3 3 3 2|3 [. 4] 5 [4 3]|2 2 2 1|2 [. 3] 4 5|3 3 2 [2 3]|1 . 2 .|3 5 2 [2 3]|1 . 0 0",
+    ch: "-|C|C|C G7|C|C|C|G7|G7|C G7|F G7|C G7|C" }),
+  arrange({ name: "Na sopkakh Manchzhurii", by: "Ilya Shatrov, 1906", bpm: 126, beats: 3, to: 66, styles: ["hold", "oom"], vow: "",
+    mel: "0 [6, 7,] [1 2]|3 . .|. 1 2|3 . .|. . .|2 3 5#|1' . 7|6 . .|. . .|3 6 1'|5# . 6|7 6 4|7 . 6|3 6 7|1' . 7|6 . .|6 [3 2#] [3 4]|3 [. 7,] 7,|0 1 2|3 . .|. [5 4#] [5 6]|5 [. 2] 2|0 3 4|5 . .|. 5 5#|6 [. 3] 3|[3 4 3] 2# 3|5 . 4|. 1 2|3 2 1|7, . 1|6, . .|. 0 0",
+    ch: "-|Am|Am|E7|E7|E7|E7|Am|Am|Am|E7|Dm|Dm|Am|E7|Am|Am|E7|E7|Am|Am|G7|G7|C|E7|Am|Am|Dm|Dm|Am|E7|Am|Am" }),
+  arrange({ name: "Preobrazhensky marsh", by: "Mars resimen garda Rusia, abad ke-18", bpm: 120, to: 68, styles: ["oom", "drum"], vow: "",
+    mel: "0 0 0 [0 5,]|1 [. 5,] 1 2|3 [. 1] 3 4|5 3 4 2|1 [1 . . 1] 1 [. 5,]|1 [. 5,] 1 2|3 [. 1] 3 4|5 3 4 2|1 [1 . . 1] 1 0|2 . [2 1] [2 3]|4 [4 . . 3] 2 .|3 . [3 2] [3 4]|5 [5 . . 4] 3 .|6 [6 . . 5] [4 . . 5] [6 . . 4]|5 [5 . . 4] [3 . . 4] [5 . . 3]|5 [6 . . 5] [4 . . 4] [3 . . 3]|2 [5 . . 5] 5 [. 5,]|1 [. 5,] 1 2|3 [. 1] 3 4|5 3 4 2|1 [1 . . 1] 1 0",
+    ch: "-|C|C|G7|C|C|C|G7|C|G7|F G7|C G7|C|F|C|D7 G7|G|C|C|G7|C" }),
+  arrange({ name: "Marche slave", by: "Pyotr Ilyich Tchaikovsky, 1876", bpm: 96, to: 70, styles: ["hold", "oom"], vow: "",
+    mel: "3 . 2# [1 7,]|6, . . [7, 1]|[3 3] 3 2# [1 7,]|6, . . .|7, 2 1 7,|[6, 5,#] [6, 7,] 1 6,|[3 3] 2# 1 [7, 6,]|7, . . .|3 . 2# [1 7,]|6, . . [7, 1]|[3 3] 3 2# [1 7,]|6, . . .|7, 2 1 7,|[6, 5,#] [6, 7,] 1 6,|[3 3] 2# 1 [7, 6,]|6, . . .",
+    ch: "Am F7|Am|Am F7|Am|E7|Am|Am E7|E7|Am F7|Am|Am F7|Am|E7|Am|Am E7|Am" }),
+  arrange({ name: "So Long, Mother", by: "Egbert Van Alstyne, 1917", bpm: 108, to: 63, styles: ["oom", "kron"], vow: "",
+    mel: "5 [3 4] [5 1'] [5 3]|4 3 4 .|4 [2 3] [4 5] [6 7]|5 4# 5 .|6 [5# 6] 1' [7 6]|[5 6] [. 5] 3 .|3 [2 1] 3 [2 1]|5 . . .|5 [3 4] [5 1'] [5 3]|4 3 4 .|4 [2 3] [4 5] [6 7]|5 4# 5 [4# 5]|6 [5# 6] 7 [6 7]|1' [7 1'] 2' [1' 6]|[5 6] [1' 6] 1' 2'|1' . [. 0] 0",
+    ch: "C|G7|G7|C|F G7|C|D7|G G7|C|G7|G7|C|F E7|Am D7|C D7|C" }),
+  arrange({ name: "1812 Overture", by: "Pyotr Ilyich Tchaikovsky, 1880", bpm: 66, beats: 3, to: 67, styles: ["hold", "hold"], vow: "",
+    mel: "0 0 [1 1]|2 3 [1 1]|[2 3] [4 4] 4|. . .|[3 3] [3 3] 3|. 3 3|2 [. 2] [2 2]|3 . 1|2 3 1|[2 3] [4 4] [4 4]|[4 4] [4 4] [4 4]|[4 4] [4 3] 4|. . .|[3 3] [3 3] [3 3]|2 [. 2] 3|. . [1 1]|2 3 [1 1]|[2 3] 4 .|. . [. 3]|3 . [3 3]|2 . 2|3 . .",
+    ch: "-|C|F|F|C|C|G|C|C|F|F|F|F|C|G7 C|C|C|F|F|C|G|C" })
+];
+// Categories of the song list besides Indonesia: name on the chip, heading in the list, and every song in it by title
+const KINDS = [
+  ["Anak-anak", "Lagu anak-anak", ["Alle meine Entchen", "Alouette", "Au clair de la lune", "Frère Jacques", "Fuchs, du hast die Gans gestohlen", "Hänschen klein", "Happy Birthday to You", "Hot Cross Buns", "Itsy Bitsy Spider", "Kuckuck, Kuckuck", "London Bridge Is Falling Down", "Mary Had a Little Lamb", "Old MacDonald Had a Farm", "Pop Goes the Weasel", "Row, Row, Row Your Boat", "Sur le pont d'Avignon", "The Farmer in the Dell", "This Old Man", "Three Blind Mice", "Twinkle, Twinkle, Little Star"]],
+  ["Dunia", "Lagu rakyat dunia", ["Ach, du lieber Augustin", "Auld Lang Syne", "Go Tell Aunt Rhody", "Greensleeves", "Home on the Range", "Il carnevale di Venezia", "Korobeiniki", "La Cucaracha", "Mo Li Hua", "My Bonnie Lies over the Ocean", "O wie wohl ist mir am Abend", "On Top of Old Smoky", "Sakura Sakura", "Skip to My Lou", "What Shall We Do with the Drunken Sailor", "Yankee Doodle", "Afton Water", "Arirang", "Danny Boy", "Down by the Salley Gardens", "Hevenu Shalom Aleichem", "La raspa", "Lochnagar", "Pōkarekare Ana", "Skye Boat Song", "Sōran bushi", "Takeda no komoriuta", "Tarantella napoletana", "The Lass o' Gowrie", "The Rising of the Moon", "The Star of the County Down", "Troika", "Waltzing Matilda", "Oh My Darling, Clementine"]],
+  ["Rohani", "Lagu Natal dan rohani", ["Amazing Grace", "Good King Wenceslas", "Jesus bleibet meine Freude", "Jesus Loves Me", "Jingle Bells", "Joy to the World", "Les Anges dans nos campagnes", "Michael, Row the Boat Ashore", "Nos Galan", "O Tannenbaum", "Old Hundredth", "Stille Nacht", "We Wish You a Merry Christmas", "When the Saints Go Marching In", "Shchedryk", "Coventry Carol", "Ding Dong Merrily on High", "Go Tell It on the Mountain", "God Rest Ye Merry, Gentlemen", "Hark! The Herald Angels Sing", "Here We Come A-wassailing", "Il est né, le divin Enfant", "In the Sweet By and By", "O Come, All Ye Faithful", "Simple Gifts", "The First Noel", "The Holly and the Ivy", "We Three Kings"]],
+  ["Klasik", "Musik klasik", ["An der schönen blauen Donau", "Eine kleine Nachtmusik", "Für Elise", "Galop infernal", "I Dovregubbens hall", "Kanon in D", "La primavera", "Largo", "Menuett in G", "Morgenstemning", "Ode an die Freude", "Rondo alla Turca", "Sinfonie Nr. 40", "Surprise Symphony", "Swan Lake", "Treulich geführt", "Wiegenlied", "Gymnopédie No. 1", "Pomp and Circumstance", "Sobre las olas"]],
+  ["Pop & Film", "Pop lama dan lagu film", ["After the Ball", "Aura Lee", "By the Light of the Silvery Moon", "Camptown Races", "Daisy Bell", "Oh! Susanna", "Old Folks at Home", "Ciribiribin", "Core 'ngrato", "Dorogoi dlinnoyu", "Dve gitary", "El Choclo", "Funiculì, funiculà", "Gondora no uta", "I'll Take You Home Again, Kathleen", "In the Good Old Summer Time", "Kalinka", "Kōjō no tsuki", "La Cumparsita", "Let Me Call You Sweetheart", "Let the Rest of the World Go By", "Look for the Silver Lining", "Marechiare", "My Wild Irish Rose", "Ochi chyornye", "Peg o' My Heart", "Santa Lucia", "Singin' in the Rain", "Somebody Loves Me", "Strike Up the Band", "Take Me Out to the Ball Game", "Tea for Two", "The Band Played On", "The Entertainer", "The Man on the Flying Trapeze", "The Sidewalks of New York", "Tiptoe Through the Tulips", "Torna a Surriento", "When Irish Eyes Are Smiling", "Aloha ʻOe"]],
+  ["Perang & Mars", "Lagu perang dan mars", ["The Minstrel Boy", "How Ya Gonna Keep 'Em Down on the Farm?", "It's a Long Way to Tipperary", "Over There", "Battle Hymn of the Republic", "The Marines' Hymn", "The Battle Cry of Freedom", "Colonel Bogey March", "Anchors Aweigh", "The Caissons Go Rolling Along", "The British Grenadiers", "When Johnny Comes Marching Home", "Marching Through Georgia", "Ich hatt' einen Kameraden", "Na sopkakh Manchzhurii", "Preobrazhensky marsh", "Marche slave", "So Long, Mother", "1812 Overture"]]
+];
 // bar length and the beats before the first bar line, for the songs written out by hand
 for (const [n, m] of Object.entries({ "Rasa Sayange": [4, 1], "Lir-Ilir": [4, 1], "Stille Nacht": [3, 0], "Amazing Grace": [3, 1], "Auld Lang Syne": [4, 1], "Row, Row, Row Your Boat": [3, 0] })) [...INDONESIA, ...DUNIA].find(s => s.name === n).meter = m;
-for (const l of [INDONESIA, DUNIA, POP]) l.sort((a, b) => a.name.localeCompare(b.name, "id"));
-const SETS = [["Indonesia", INDONESIA], ["Dunia", DUNIA], ["Lainnya", POP]], SONGS = [...INDONESIA, ...DUNIA, ...POP];
+for (const l of [INDONESIA, DUNIA, POP, PERANG]) l.sort((a, b) => a.name.localeCompare(b.name, "id"));
+// The song list's categories: Indonesia by province as before, every other song placed by name in KINDS
+const SONGS = [...INDONESIA, ...DUNIA, ...POP, ...PERANG], NAMED = new Map([...DUNIA, ...POP, ...PERANG].map(s => [s.name, s]));
+const SETS = [["Indonesia", INDONESIA, "Lagu Indonesia"],
+  ...KINDS.map(([kind, title, names]) => [kind, names.map(n => NAMED.get(n)).sort((a, b) => a.name.localeCompare(b.name, "id")), title])];
 
 /* ---------- Vowels ----------
    Dragging a singer sideways changes its vowel, so the vowels of a song are what move the singers left and right.
